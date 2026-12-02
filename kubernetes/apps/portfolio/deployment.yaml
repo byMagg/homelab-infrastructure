@@ -7,9 +7,16 @@ metadata:
     app.kubernetes.io/name: portfolio
 spec:
   # Tres réplicas: una por nodo. Es un sitio estático, así que cabe en
-  # cluster2 y el reparto enseña tolerations y topologySpreadConstraints.
+  # cluster2 y el reparto enseña topologySpreadConstraints estricto.
   replicas: 3
   revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    # Con el spread estricto no cabe un cuarto pod: primero se retira uno y
+    # luego se crea el nuevo, igual que en el observatorio.
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: portfolio
@@ -77,7 +84,8 @@ spec:
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          # Estricto: 3 réplicas y 3 nodos = una por nodo.
+          whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: portfolio
