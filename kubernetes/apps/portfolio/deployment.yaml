@@ -73,13 +73,7 @@ spec:
           emptyDir: {}
         - name: run
           emptyDir: {}
-      # cluster2 (2 GB) está tainted como nodo ligero; un nginx estático
-      # encaja en ese perfil.
-      tolerations:
-        - key: homelab.io/role
-          operator: Equal
-          value: light
-          effect: NoSchedule
+      # nginx estático: cabe en cualquier nodo, cluster2 incluido (ya sin taint).
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname

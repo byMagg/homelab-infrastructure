@@ -46,9 +46,13 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   (cluster1 y cluster2).
 - Un nodo recién flasheado necesita `bootstrap.yml` como `admin` antes de
   Ansible; crea `ansible` con la clave del portátil y sudo NOPASSWD.
-- `cluster2` (2 GB) está aislado con `homelab.io/role=light:NoSchedule`; las
-  etiquetas y taints se declaran en `hosts.yml` (`k3s_node_labels` /
-  `k3s_node_taints`) y las aplica el rol `k3s`.
+- `cluster2` (2 GB) lleva la etiqueta `homelab.io/role=light` y **ya no tiene
+  taint** (retirado el 2026-12-02 para repartir carga): el observatorio y el
+  portfolio se reparten entre los tres nodos, y Radar prefiere ese nodo con
+  `nodeAffinity` blanda. Las etiquetas/taints se declaran en `hosts.yml`
+  (`k3s_node_labels` / `k3s_node_taints`) y las aplica el rol `k3s`; si se
+  vuelve a poner un taint, hay que declararlo también allí o el playbook lo
+  reaplicará.
 - La versión de k3s fijada está en
   `ansible/inventory/production/group_vars/all.yml` (`v1.37.2+k3s1`). El README
   puede estar desfasado; manda `group_vars`.
@@ -174,7 +178,9 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   Deployment, así que un cambio de assets provoca rollout solo. El contenedor
   corre como **65534** para leer el token de la ServiceAccount (modo 0640).
   Nunca exponer Secrets, logs, IPs internas ni PromQL libre: el BFF solo tiene
-  consultas cerradas y el RBAC es de solo lectura. El probe público sale a
+  consultas cerradas y el RBAC es de solo lectura. Corre con **3 réplicas** (una
+  por nodo, `topologySpreadConstraints` + PDB `minAvailable: 2`) y es
+  stateless: las cachés se recalculan desde Prometheus. El probe público sale a
   `https://dbarroso.dev/live/healthz` (hairpin por Cloudflare), por eso la
   latencia parece alta desde dentro.
 

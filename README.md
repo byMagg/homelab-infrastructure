@@ -163,9 +163,10 @@ Las fases están documentadas en `docs/fase-0.md` … `docs/fase-7.md`.
   `grafana.homelab.home.arpa` y notificaciones a ntfy.sh. Prometheus se
   consulta en `prometheus.homelab.home.arpa` (solo LAN) y Alertmanager en
   `alertmanager.homelab.home.arpa`.
-- cluster2 incorporado como worker ligero (2 GB), etiquetado
-  `homelab.io/role=light` y aislado con un taint `NoSchedule`; `node-exporter`
-  lo monitoriza y el portfolio tolera el taint (hoy tiene réplicas allí).
+- cluster2 incorporado como worker ligero (2 GB) y etiquetado
+  `homelab.io/role=light`; ya no lleva taint (retirado el 2026-12-02), así que
+  el observatorio (3 réplicas, una por nodo) y el portfolio lo aprovechan y
+  Radar lo prefiere por afinidad blanda; `node-exporter` lo monitoriza.
 - Homepage `v2.8.0` en el namespace `homepage` como panel de inicio en
   `homepage.homelab.home.arpa` (y `lab.dbarroso.dev`): agrupa Argo CD, Grafana,
   Prometheus, AdGuard, el portfolio, el observatorio y Radar con monitorización

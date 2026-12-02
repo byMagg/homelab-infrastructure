@@ -25,6 +25,17 @@ spec:
         fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
+      # cluster2 (2 GB) ya no lleva taint: se prefiere ese nodo por ser el más
+      # ocioso, pero la afinidad es blanda para que Radar se recoloque si cae.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.io/role
+                    operator: In
+                    values: ["light"]
       containers:
         - name: radar
           image: ghcr.io/skyhook-io/radar:1.22.1

@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: observatory
+  namespace: observatory
+  labels:
+    app.kubernetes.io/name: observatory
+spec:
+  # Tres réplicas, una por nodo: durante un drenado o un reinicio de nodo solo
+  # se puede tumbar una a la vez.
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: observatory

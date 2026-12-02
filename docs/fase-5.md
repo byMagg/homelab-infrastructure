@@ -255,9 +255,10 @@ kubectl -n observability exec deploy/alertmanager -- ls /etc/alertmanager-templa
 
 Todos los targets (`prometheus`, `alertmanager`, `node-exporter` ×3,
 `kube-state-metrics`, `kubelet` ×3, `cadvisor` ×3, `traefik`) deben estar `up`.
-`node-exporter` tolera el taint de cluster2 (`operator: Exists`), así que
-también se scrapea el nodo de 2 GB; Prometheus, Grafana y Alertmanager se
-quedan en los nodos de 4 GB.
+`node-exporter` corre como DaemonSet en los tres nodos (cluster2 incluido, que
+ya no lleva taint), así que también se scrapea el nodo de 2 GB; Prometheus,
+Grafana y Alertmanager se quedan en los nodos de 4 GB por sus PVC o su
+`nodeSelector`.
 
 ## Pendiente
 

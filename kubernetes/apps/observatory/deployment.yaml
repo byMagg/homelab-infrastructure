@@ -6,7 +6,16 @@ metadata:
   labels:
     app.kubernetes.io/name: observatory
 spec:
-  replicas: 1
+  # Tres réplicas repartidas una por nodo: el BFF es stateless (las cachés se
+  # recalculan desde Prometheus), así que perder un nodo no deja el observatorio
+  # sin servicio. De paso aprovecha cluster2, que ya no lleva taint.
+  replicas: 3
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: observatory
@@ -76,3 +85,10 @@ spec:
             name: observatory-files
         - name: tmp
           emptyDir: {}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: observatory

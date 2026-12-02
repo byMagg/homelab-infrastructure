@@ -114,7 +114,7 @@
         <h2 data-i18n="concept.hard.title">Tres ordenadores</h2>
         <p data-i18n="concept.hard.text">Son tres Raspberry Pi, del tamaño de una tarjeta de crédito. Están siempre encendidas en casa y se reparten el trabajo.</p>
         <div class="tech"><span class="tech-k" data-i18n="ui.technical">Detalle técnico</span>
-          <p data-i18n="concept.hard.tech">k3s v1.37.2 sobre Raspberry Pi OS Lite (Trixie), ARM64. cluster0 es el plano de control; cluster1 y cluster2 son workers. cluster2 tiene 2 GB y un taint para cargas ligeras.</p></div>
+          <p data-i18n="concept.hard.tech">k3s v1.37.2 sobre Raspberry Pi OS Lite (Trixie), ARM64. cluster0 es el plano de control; cluster1 y cluster2 son workers. cluster2 tiene 2 GB y está etiquetado para cargas ligeras, así que el observatorio mantiene una réplica en cada nodo.</p></div>
       </article>
       <article class="concept">
         <span class="concept-num">02</span>
@@ -326,7 +326,7 @@
           <p class="explain"><span class="explain-k" data-i18n="ui.simple">En simple</span><span data-i18n="layer.cluster.simple">Kubernetes reparte las aplicaciones entre las tres Raspberry. Si una se pone al 100 % o se reinicia, las copias de las apps pueden seguir atendiendo desde las otras.</span></p>
           <div class="node-grid" id="node-grid"></div>
           <div class="tech"><span class="tech-k" data-i18n="ui.technical">Detalle técnico</span>
-            <p data-i18n="layer.cluster.tech">k3s v1.37.2, un server y dos agents. cluster2 (2 GB) lleva el taint homelab.io/role=light:NoSchedule; solo toleran ese taint las cargas pensadas para él, como node-exporter y el portfolio.</p>
+            <p data-i18n="layer.cluster.tech">k3s v1.37.2, un server y dos agents. cluster2 (2 GB) lleva la etiqueta homelab.io/role=light y no tiene taint: el observatorio corre con tres réplicas, una por nodo, y el portfolio se reparte entre los tres.</p>
           </div>
         </div>
       </article>

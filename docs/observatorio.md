@@ -41,6 +41,13 @@ Todo va dentro del cluster, como pidió el usuario. Si el cluster cae, la págin
 también; la diferencia con un panel alojado fuera es que el propio observatorio
 mostraría el estado degradado si solo falla una capa.
 
+El Deployment corre con **tres réplicas**, una por nodo
+(`topologySpreadConstraints` con `maxSkew: 1`) y un `PodDisruptionBudget` de
+`minAvailable: 2`. El BFF es stateless: sus cachés (`probeCache`,
+`dashboardCache`) se recalculan desde Prometheus, así que cualquier réplica
+puede responder. Si un nodo se reinicia o se drena, las otras dos siguen
+sirviendo.
+
 ## Estructura
 
 ```
@@ -48,7 +55,8 @@ kubernetes/apps/observatory/
 ├── kustomization.yaml      # configMapGenerator + recursos
 ├── namespace.yaml
 ├── rbac.yaml               # ServiceAccount + ClusterRole de solo lectura
-├── deployment.yaml         # node:22-alpine, uid 65534, rootfs read-only
+├── deployment.yaml         # node:26-alpine, uid 65534, rootfs read-only, 3 réplicas
+├── pdb.yaml                # minAvailable: 2
 ├── service.yaml
 ├── ingress.yaml            # dbarroso.dev/live + host interno
 ├── server.js               # BFF sin dependencias

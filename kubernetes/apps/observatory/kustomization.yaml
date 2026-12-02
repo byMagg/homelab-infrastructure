@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - rbac.yaml
   - deployment.yaml
+  - pdb.yaml
   - service.yaml
   - ingress.yaml
 configMapGenerator:

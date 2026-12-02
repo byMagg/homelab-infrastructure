@@ -22,8 +22,9 @@ Playbook: `ansible/playbooks/phase1.yml` (rol `k3s`).
 - El playbook espera a la API en `6443` y a que todos los nodos estén `Ready`
   con `kubectl wait`.
 - Después aplica las etiquetas y taints declarados en el inventario. cluster2
-  queda como `homelab.io/role=light` con `NoSchedule`, para que Prometheus,
-  Grafana o AdGuard no caigan en sus 2 GB.
+  queda como `homelab.io/role=light` (sin taint desde el 2026-12-02, para
+  repartir carga entre los tres nodos); Prometheus, Grafana y AdGuard siguen
+  atados a cluster0/cluster1 por sus PVC y `nodeSelector`.
 
 No hay `/etc/rancher/k3s/config.yaml`: todo son valores por defecto salvo el
 `tls-san`.
@@ -58,13 +59,12 @@ Resultado:
 
 - cluster0 `Ready` (control-plane), cluster1 y cluster2 `Ready`, todos
   `v1.37.2+k3s1`.
-- cluster2 aparece con el taint `homelab.io/role=light:NoSchedule` y el label
-  `homelab.io/role=light`.
+- cluster2 aparece con el label `homelab.io/role=light` y sin taints.
 - `coredns`, `local-path-provisioner`, `metrics-server`, `traefik` y los
   `svclb-traefik` en `Running`.
 - `traefik` recibe las IPs de los nodos como external IP
-  (`192.168.1.100,192.168.1.101`; `.102` solo si su `svclb` sigue vivo, ya que
-  el taint impide reprogramarlo).
+  (`192.168.1.100,192.168.1.101,192.168.1.102`; la `.102` también, porque su
+  `svclb` ya se puede reprogramar en cluster2).
 - `curl http://192.168.1.100` y `http://192.168.1.101` devuelven `404`, que es
   lo esperado en Traefik sin Ingress.
 - DNS interno: `nslookup kubernetes.default.svc.cluster.local` desde un pod
@@ -106,7 +106,7 @@ Resultado:
    El playbook no reinstala el agente si `/usr/local/bin/k3s` ya existe
    (`creates`), de ahí que haya que desinstalarlo primero.
 
-7. **cluster2 no debe recibir cargas pesadas.** Su taint se aplica desde el
-   inventario (`k3s_node_taints`). `node-exporter` lo tolera (`operator:
-   Exists`), pero Prometheus, Grafana y AdGuard no, así que quedan en los
-   nodos de 4 GB.
+7. **cluster2 es el nodo ligero.** Ya no lleva taint: se identifica con la
+   etiqueta `homelab.io/role=light` y las cargas ligeras lo prefieren con
+   `nodeAffinity` blanda. Prometheus, Grafana y AdGuard siguen en los nodos de
+   4 GB porque sus PVC (`local-path`) o su `nodeSelector` los atan allí.
