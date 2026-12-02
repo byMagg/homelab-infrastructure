@@ -13,9 +13,11 @@ spec:
   revisionHistoryLimit: 3
   strategy:
     type: RollingUpdate
+    # maxSurge 0 + maxUnavailable 1: con el spread estricto (DoNotSchedule) no
+    # cabe un cuarto pod, así que primero se retira uno y luego se crea el nuevo.
     rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+      maxUnavailable: 1
+      maxSurge: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: observatory
@@ -88,7 +90,10 @@ spec:
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          # Estricto: con 3 réplicas y 3 nodos queda exactamente una por nodo.
+          # Si un nodo se drena, su réplica espera a que vuelva (las otras dos
+          # siguen sirviendo; el PDB exige 2).
+          whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: observatory
