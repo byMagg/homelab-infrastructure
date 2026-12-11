@@ -1,6 +1,8 @@
 ---
 - name: Fase 7 - backups del datastore de k3s
-  hosts: k3s_server
+  # Solo en el primario: con etcd embebido cada server tiene su datastore, pero
+  # el backup (y la subida a R2) se hace una vez, desde cluster0.
+  hosts: k3s_primary
   become: true
   gather_facts: true
   roles:

@@ -1,32 +1,160 @@
 ---
+# Fase 1 / HA: k3s con etcd embebido.
+# - El primario (grupo k3s_primary) inicializa el datastore con `cluster-init`;
+#   si ya existía un SQLite, k3s lo migra al arrancar (único cambio soportado).
+# - El resto de servers se une con `server:` y el token del primario.
+# - Los nodos de k3s_agents (si los hubiera) se instalan como agentes.
+# Ver docs/ssd-ha.md.
+
 - name: Descargar script de instalación de k3s
   ansible.builtin.get_url:
     url: https://get.k3s.io
     dest: /tmp/k3s-install.sh
     mode: "0755"
 
-- name: Instalar k3s server
+- name: Crear directorio de configuración de k3s
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0700"
+
+# --- Servidor primario -----------------------------------------------------
+
+- name: Configurar el servidor primario
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0600"
+  notify: Reiniciar k3s
+  when: inventory_hostname == groups['k3s_primary'][0]
+
+- name: Instalar k3s server en el primario
   ansible.builtin.command:
     cmd: /tmp/k3s-install.sh
     creates: /usr/local/bin/k3s
   environment:
     INSTALL_K3S_VERSION: "{{ k3s_version }}"
-    INSTALL_K3S_EXEC: "server --tls-san {{ ansible_host }}"
-  when: inventory_hostname in groups['k3s_server']
+    INSTALL_K3S_EXEC: "server"
+  when: inventory_hostname == groups['k3s_primary'][0]
 
 - name: Esperar a la API de k3s
   ansible.builtin.wait_for:
     host: "{{ ansible_host }}"
     port: "{{ k3s_api_port }}"
     timeout: 180
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
 
-- name: Leer token del servidor
+- name: Leer token del servidor primario
   ansible.builtin.slurp:
     src: /var/lib/rancher/k3s/server/node-token
   register: k3s_token_raw
   no_log: true
+  when: inventory_hostname == groups['k3s_primary'][0]
+
+# Aplicar la configuración del primario (en una migración, aquí es donde
+# SQLite pasa a etcd) antes de que los secundarios intenten unirse.
+- name: Aplicar la configuración del primario
+  ansible.builtin.meta: flush_handlers
+
+- name: Esperar a la API del primario tras aplicar la configuración
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ k3s_api_port }}"
+    timeout: 180
+  when: inventory_hostname == groups['k3s_primary'][0]
+
+# --- Servidores secundarios ------------------------------------------------
+
+- name: Escribir token de unión
+  ansible.builtin.copy:
+    content: "{{ hostvars[groups['k3s_primary'][0]].k3s_token_raw.content | b64decode | trim }}\n"
+    dest: /etc/rancher/k3s/join-token
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname != groups['k3s_primary'][0]
+
+- name: Detectar instalación previa como agente
+  ansible.builtin.stat:
+    path: /etc/systemd/system/k3s-agent.service
+  register: k3s_agent_unit
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname != groups['k3s_primary'][0]
+
+- name: Crear directorio para apartar el almacenamiento local-path
+  ansible.builtin.file:
+    path: /var/backups/k3s
+    state: directory
+    mode: "0700"
+  when: k3s_agent_unit is defined and k3s_agent_unit.stat.exists
+
+# Convertir un nodo que era agente: el desinstalador borra
+# /var/lib/rancher/k3s, así que se aparta antes el almacenamiento de
+# local-path (PVCs) y se restaura después del install.
+- name: Apartar el almacenamiento local-path antes de convertir el agente
+  ansible.builtin.command:
+    cmd: mv /var/lib/rancher/k3s/storage /var/backups/k3s/local-path-storage
+  args:
+    creates: /var/backups/k3s/local-path-storage
+    removes: /var/lib/rancher/k3s/storage
+  when: k3s_agent_unit is defined and k3s_agent_unit.stat.exists
+
+- name: Desinstalar k3s agent (conversión a server)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/k3s-agent-uninstall.sh
+  args:
+    removes: /etc/systemd/system/k3s-agent.service
+  when: k3s_agent_unit is defined and k3s_agent_unit.stat.exists
+
+- name: Configurar los servidores secundarios
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0600"
+  notify: Reiniciar k3s
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname != groups['k3s_primary'][0]
+
+- name: Instalar k3s server en los secundarios
+  ansible.builtin.command:
+    cmd: /tmp/k3s-install.sh
+    creates: /usr/local/bin/k3s
+  environment:
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
+    INSTALL_K3S_EXEC: "server"
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname != groups['k3s_primary'][0]
+
+- name: Crear el directorio de almacenamiento de local-path
+  ansible.builtin.file:
+    path: /var/lib/rancher/k3s/storage
+    state: directory
+    mode: "0700"
   when: inventory_hostname in groups['k3s_server']
+
+- name: Restaurar el almacenamiento local-path
+  ansible.builtin.command:
+    cmd: cp -a /var/backups/k3s/local-path-storage/. /var/lib/rancher/k3s/storage/
+  args:
+    removes: /var/backups/k3s/local-path-storage
+  register: k3s_storage_restored
+  when: inventory_hostname in groups['k3s_server']
+
+- name: Borrar la copia temporal del almacenamiento
+  ansible.builtin.file:
+    path: /var/backups/k3s/local-path-storage
+    state: absent
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - k3s_storage_restored is changed
+
+# --- Agentes (si algún día se añaden) ---------------------------------------
 
 - name: Instalar k3s agent
   ansible.builtin.command:
@@ -34,35 +162,54 @@
     creates: /usr/local/bin/k3s
   environment:
     INSTALL_K3S_VERSION: "{{ k3s_version }}"
-    K3S_URL: "https://{{ hostvars[groups['k3s_server'][0]].ansible_host }}:{{ k3s_api_port }}"
-    K3S_TOKEN: "{{ hostvars[groups['k3s_server'][0]].k3s_token_raw.content | b64decode | trim }}"
-  when: inventory_hostname in groups['k3s_agents']
+    K3S_URL: "https://{{ hostvars[groups['k3s_primary'][0]].ansible_host }}:{{ k3s_api_port }}"
+    K3S_TOKEN: "{{ hostvars[groups['k3s_primary'][0]].k3s_token_raw.content | b64decode | trim }}"
+  when:
+    - groups['k3s_agents'] is defined
+    - inventory_hostname in groups['k3s_agents']
+
+# Aplicar cambios de configuración antes de esperar al cluster.
+- name: Aplicar handlers de k3s antes de esperar
+  ansible.builtin.meta: flush_handlers
+
+# --- Verificación ----------------------------------------------------------
+
+- name: Esperar a la API tras aplicar la configuración
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ k3s_api_port }}"
+    timeout: 180
+  when: inventory_hostname == groups['k3s_primary'][0]
 
 - name: Esperar a que todos los nodos estén Ready
   ansible.builtin.command:
     cmd: >-
-      /usr/local/bin/k3s kubectl wait --for=condition=Ready nodes --all
-      --timeout=180s
+      /usr/local/bin/k3s kubectl get nodes -o
+      jsonpath='{.items[*].status.conditions[?(@.type=="Ready")].status}'
+  register: k3s_ready_status
+  until: >-
+    (k3s_ready_status.stdout.split(' ')
+     | select('equalto', 'True') | list | length) == (groups['k3s_cluster'] | length)
+  retries: 60
+  delay: 5
   changed_when: false
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
 
-# cluster2 tiene 2 GB: se marca como nodo ligero y se aísla con un taint para
-# que Prometheus, Grafana o AdGuard no acaben allí.
-- name: Etiquetar nodos agentes
+- name: Etiquetar nodos
   ansible.builtin.command:
     argv: "{{ ['/usr/local/bin/k3s', 'kubectl', 'label', 'node', item, '--overwrite'] + hostvars[item].k3s_node_labels }}"
-  loop: "{{ groups['k3s_agents'] }}"
+  loop: "{{ groups['k3s_cluster'] }}"
   when:
-    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname == groups['k3s_primary'][0]
     - hostvars[item].k3s_node_labels is defined
   changed_when: false
 
-- name: Aplicar taints a nodos agentes
+- name: Aplicar taints a nodos
   ansible.builtin.command:
     argv: "{{ ['/usr/local/bin/k3s', 'kubectl', 'taint', 'node', item, '--overwrite'] + hostvars[item].k3s_node_taints }}"
-  loop: "{{ groups['k3s_agents'] }}"
+  loop: "{{ groups['k3s_cluster'] }}"
   when:
-    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname == groups['k3s_primary'][0]
     - hostvars[item].k3s_node_taints is defined
   changed_when: false
 
@@ -71,9 +218,9 @@
     cmd: /usr/local/bin/k3s kubectl get nodes -o wide
   register: k3s_nodes
   changed_when: false
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
 
 - name: Resumen del cluster
   ansible.builtin.debug:
     var: k3s_nodes.stdout_lines
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]

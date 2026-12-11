@@ -1,7 +1,16 @@
 [Journal]
+{% if homelab_root_on_ssd %}
+# Raíz en SSD: logs persistentes con un tope razonable.
+Storage=persistent
+SystemMaxUse=500M
+SystemMaxFileSize=50M
+RuntimeMaxUse=64M
+{% else %}
+# Raíz en SD: logs en RAM para no desgastarla (Fase 0).
 Storage=volatile
 RuntimeMaxUse=64M
 RuntimeKeepFree=16M
 SystemMaxUse=64M
+{% endif %}
 ForwardToSyslog=no
 Compress=yes

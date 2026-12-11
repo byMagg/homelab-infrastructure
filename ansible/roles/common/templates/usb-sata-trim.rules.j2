@@ -1,0 +1,6 @@
+# Habilita TRIM (UNMAP) en los puentes USB-SATA ASMedia, que no lo anuncian
+# por defecto. Es el chip recomendado en Raspberry Pi 4 (174c:55aa = ASM1153E).
+# Los JMicron (152d:xxxx) no se incluyen: no soportan bien UAS/TRIM.
+ACTION=="add|change", ATTRS{idVendor}=="174c", ATTRS{idProduct}=="55aa", SUBSYSTEM=="scsi_disk", ATTR{provisioning_mode}="unmap"
+ACTION=="add|change", ATTRS{idVendor}=="174c", ATTRS{idProduct}=="1153", SUBSYSTEM=="scsi_disk", ATTR{provisioning_mode}="unmap"
+ACTION=="add|change", ATTRS{idVendor}=="174c", ATTRS{idProduct}=="5106", SUBSYSTEM=="scsi_disk", ATTR{provisioning_mode}="unmap"

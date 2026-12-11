@@ -18,3 +18,9 @@
   ansible.builtin.systemd:
     name: fail2ban
     state: restarted
+
+- name: Recargar udev
+  ansible.builtin.shell:
+    cmd: udevadm control --reload-rules && udevadm trigger --subsystem-match=scsi_disk
+  changed_when: true
+  # noqa: command-instead-of-shell

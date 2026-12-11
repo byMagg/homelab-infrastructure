@@ -1,3 +1,10 @@
 [Coredump]
+{% if homelab_root_on_ssd %}
+# Raíz en SSD: coredumps normales en disco.
+Storage=external
+ProcessSizeMax=2G
+{% else %}
+# Raíz en SD: sin coredumps en disco.
 Storage=none
 ProcessSizeMax=0
+{% endif %}

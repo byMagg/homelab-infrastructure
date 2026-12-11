@@ -1,0 +1,15 @@
+{% if inventory_hostname == groups['k3s_primary'][0] %}
+# Inicializa el datastore etcd embebido. Si ya existía un SQLite/kine, k3s lo
+# migra automáticamente al arrancar (es el único cambio de datastore que
+# soporta). Ver docs/ssd-ha.md antes de aplicarlo.
+cluster-init: true
+{% else %}
+# Nodo adicional del plano de control: se une al primario.
+server: "https://{{ hostvars[groups['k3s_primary'][0]].ansible_host }}:{{ k3s_api_port }}"
+token-file: /etc/rancher/k3s/join-token
+{% endif %}
+node-ip: "{{ k3s_node_ip }}"
+tls-san:
+{% for host in groups['k3s_cluster'] %}
+  - "{{ hostvars[host].ansible_host }}"
+{% endfor %}

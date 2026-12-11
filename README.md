@@ -124,6 +124,7 @@ docs/          Arquitectura, ADRs, runbooks, postmortems
 | [`docs/despliegue.md`](docs/despliegue.md) | Cómo se automatiza el despliegue (Ansible + Argo CD) y qué queda manual |
 | [`docs/actualizaciones.md`](docs/actualizaciones.md) | Qué se actualiza solo, cuándo, y procedimiento de upgrade de k3s |
 | [`docs/fase-7.md`](docs/fase-7.md) | Backup y recuperación: SQLite, R2, restauración y drill |
+| [`docs/ssd-ha.md`](docs/ssd-ha.md) | Sistema en SSD y HA con 3 servers: adaptadores USB-SATA, migración y runbook (preparado, sin aplicar) |
 | [`docs/observatorio.md`](docs/observatorio.md) | Observatorio público: capas, API, seguridad y despliegue |
 | [`docs/radar.md`](docs/radar.md) | Radar: UI de Kubernetes de solo lectura y su MCP |
 | [`docs/adr-001-ansible-en-lugar-de-terraform.md`](docs/adr-001-ansible-en-lugar-de-terraform.md) | Por qué Ansible y no Terraform |
@@ -206,6 +207,9 @@ Las fases están documentadas en `docs/fase-0.md` … `docs/fase-7.md`.
 - Siguiente: métricas de AdGuard (fase 5), monitor externo, hardening del build
   del portfolio (fase 6b), PVCs de las apps (fase 7b), TLS interno (fase 4) y
   hardening/upgrades (fase 8).
+- Almacenamiento en SSD y HA: preparado en la rama `feat/ssd-ha` (sin aplicar).
+  Requiere un adaptador USB-SATA **ASMedia**; los JMicron no arrancan el Pi 4.
+  Ver `docs/ssd-ha.md`.
 
 ## Ejecución
 

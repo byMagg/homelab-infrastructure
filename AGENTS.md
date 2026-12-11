@@ -42,8 +42,11 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
 
 - Automatización siempre como `ansible` (NOPASSWD sudo). `admin` es solo
   interactivo y **no** tiene sudo sin contraseña.
-- Jerarquía: `k3s_cluster` → `k3s_server` (cluster0) / `k3s_agents`
-  (cluster1 y cluster2).
+- Jerarquía: `k3s_cluster` → `k3s_server` (los tres nodos, etcd embebido) y
+  `k3s_primary` (cluster0: inicializa el datastore y ejecuta el backup).
+  `k3s_agents` queda solo para nodos que se añadan como agentes.
+- El backup (Fase 7) se ejecuta una sola vez, desde `k3s_primary`, no en cada
+  server.
 - Un nodo recién flasheado necesita `bootstrap.yml` como `admin` antes de
   Ansible; crea `ansible` con la clave del portátil y sudo NOPASSWD.
 - `cluster2` (2 GB) lleva la etiqueta `homelab.io/role=light` y **ya no tiene
@@ -171,6 +174,22 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   El timer es `k3s-backup.timer` (diario a las 03:15). El token va en el
   archivo: sin él el snapshot no se puede descifrar. `rclone` 1.60.1 de Trixie
   necesita `--s3-no-head` con R2.
+- Almacenamiento USB/SSD: los adaptadores **JMicron (`152d:0583`) no sirven**
+  para arrancar el Pi 4 — el firmware carga el kernel del SSD pero el kernel no
+  llega a ver el disco — y las lecturas grandes acaban colgando el VL805
+  (`Host System Error`, `uas_eh_abort`). Usar **ASMedia** (`174c:…`; UGREEN
+  ASM225CM/ASM1153E, StarTech, Sabrent). `smartctl` **siempre** con `-d sat`:
+  sin ese flag el controlador xHCI muere. Si se cae, se recupera sin reiniciar:
+  `echo 0000:01:00.0 > /sys/bus/pci/drivers/xhci_hcd/unbind` y luego `bind`.
+  Mientras el SSD no arranque, `BOOT_ORDER=0xf41` (SD primero) para que un
+  reinicio con el SSD puesto no se cuelgue; con arranque USB, `0xf14`.
+  Los tres SSD son **Kingston SV300** (SandForce, 120 GB, usados; vida 95/95/86 %).
+  Con PoE el firmware no detecta fuente de 3 A: `usb_max_current_enable=1` en
+  `config.txt` sube el límite USB (no había bajo voltaje: `throttled=0x0`).
+  El initramfs va con `MODULES=dep` y sin módulos USB, pero en este kernel
+  `uas`, `usb-storage`, `sd_mod` y `xhci` son `=y`: no es causa de fallo de
+  raíz USB.
+
 - Observatorio (`kubernetes/apps/observatory`): el Ingress usa PathPrefix
   `/live` sobre el host del portfolio; si se cambia el prefijo hay que
   actualizar `server.js`, `index.html` y los assets. Los ficheros web viven en
@@ -236,6 +255,11 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `kube-system/r2-backup`. Restauración probada el 2026-11-22 (18 s de caída)
   con `k3s-datastore-restore` y modo `--new-host`. Los PVC de AdGuard no entran
   en `state.db` (fase 7b). Ver `docs/fase-7.md`.
+- Almacenamiento en SSD y HA con 3 servers: **preparado pero sin aplicar** en
+  la rama `feat/ssd-ha`: inventario con `k3s_primary`/3 servers, `cluster-init`
+  en cluster0, journald persistente condicionado a `homelab_root_on_ssd` y regla
+  udev de TRIM para ASMedia. Requiere un adaptador USB-SATA ASMedia. Ver
+  `docs/ssd-ha.md`.
 - Observatorio público: `kubernetes/apps/observatory` sirve
   `dbarroso.dev/live` (Ingress PathPrefix `/live`, gana a `/` del portfolio) y
   `observatory.homelab.home.arpa`. BFF Node sin dependencias; consulta

@@ -73,7 +73,9 @@
     state: started
   tags: [base]
 
-# --- Mitigación de desgaste de SD ---
+# --- journald y coredumps ---
+# Con la raíz en SD los logs van a RAM y no se escriben coredumps; con la raíz
+# en SSD (homelab_root_on_ssd: true) se usa la configuración normal.
 
 - name: Crear directorio de drop-ins de journald
   ansible.builtin.file:
@@ -82,7 +84,7 @@
     mode: "0755"
   tags: [sd]
 
-- name: Configurar journald en memoria
+- name: Configurar journald
   ansible.builtin.template:
     src: journald.conf.j2
     dest: /etc/systemd/journald.conf.d/99-homelab.conf
@@ -97,12 +99,40 @@
     mode: "0755"
   tags: [sd]
 
-- name: Desactivar coredumps en disco
+- name: Configurar coredumps
   ansible.builtin.template:
     src: coredump.conf.j2
     dest: /etc/systemd/coredump.conf.d/99-homelab.conf
     mode: "0644"
   tags: [sd]
+
+# --- Almacenamiento USB-SATA ---
+# smartd no se usa (la salud del SSD se consulta a mano con smartctl -d sat).
+# La regla udev habilita TRIM en los puentes ASMedia, el chip recomendado en
+# Raspberry Pi.
+
+- name: Instalar smartmontools
+  ansible.builtin.apt:
+    name: smartmontools
+    state: present
+  tags: [base]
+
+- name: Desactivar smartd (monitorización manual)
+  ansible.builtin.systemd:
+    name: smartd
+    enabled: false
+    state: stopped
+    masked: true
+  failed_when: false
+  tags: [base]
+
+- name: Habilitar TRIM en puentes ASMedia
+  ansible.builtin.template:
+    src: usb-sata-trim.rules.j2
+    dest: /etc/udev/rules.d/60-usb-sata-trim.rules
+    mode: "0644"
+  notify: Recargar udev
+  tags: [base]
 
 # --- Módulos y parámetros del kernel ---
 
