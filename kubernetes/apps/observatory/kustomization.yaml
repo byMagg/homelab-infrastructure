@@ -15,3 +15,6 @@ configMapGenerator:
       - web/index.html
       - web/styles.css
       - web/app.js
+      # Foto real del mini rack: se sirve tal cual y server.js la detecta.
+      # Mantener el ConfigMap completo por debajo de 1 MiB (la foto pesa ~170 KB).
+      - web/mini-rack.jpg

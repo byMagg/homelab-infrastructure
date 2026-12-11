@@ -106,6 +106,230 @@
           <span class="stat-sub" data-i18n="stat.uptimeSub">del nodo más joven</span>
         </div>
       </div>
+
+      <div class="home-dc" id="centro-de-datos">
+        <div class="dc-copy">
+          <p class="eyebrow"><span class="prompt">$</span> <span data-i18n="dc.eyebrow">ls /home/rack</span></p>
+          <h2 data-i18n="dc.title">Un centro de datos en casa</h2>
+          <p class="dc-lede" data-i18n="dc.lede">Un centro de datos tiene armario, servidores, switch, SAI, refrigeración y copias. Aquí no hay sala ni rack de 19 pulgadas: hay un mini rack acrílico de cuatro capas, un switch PoE y tres Raspberry Pi. La misma idea, a escala de casa.</p>
+          <dl class="dc-map">
+            <div class="dc-row"><dt data-i18n="dc.map.rack">Armario rack</dt><dd data-i18n="dc.map.rackHome">Mini rack acrílico, 4 capas</dd></div>
+            <div class="dc-row"><dt data-i18n="dc.map.server">Servidores</dt><dd data-i18n="dc.map.serverHome">3 × Raspberry Pi 4 (4 + 4 + 2 GB)</dd></div>
+            <div class="dc-row"><dt data-i18n="dc.map.switch">Switch de red</dt><dd data-i18n="dc.map.switchHome">Switch PoE + router de casa</dd></div>
+            <div class="dc-row"><dt data-i18n="dc.map.ups">SAI / UPS</dt><dd data-i18n="dc.map.upsHome">No hay: un corte apaga el cluster</dd></div>
+            <div class="dc-row"><dt data-i18n="dc.map.cooling">Refrigeración</dt><dd data-i18n="dc.map.coolingHome">Ventilador de 120 mm + los de los HAT PoE</dd></div>
+            <div class="dc-row"><dt data-i18n="dc.map.backup">Copias off-site</dt><dd data-i18n="dc.map.backupHome">R2 cada noche, 14 días</dd></div>
+            <div class="dc-row"><dt data-i18n="dc.map.monitor">Monitorización</dt><dd data-i18n="dc.map.monitorHome">Prometheus + avisos por ntfy</dd></div>
+          </dl>
+          <p class="dc-honest" data-i18n="dc.honest">Lo que no hay: SAI, discos redundantes ni sala refrigerada. Lo que sí: tres nodos que se reparten el trabajo, copia diaria y un sistema que avisa si algo se sale de lo normal.</p>
+          <div class="tech"><span class="tech-k" data-i18n="ui.technical">Detalle técnico</span>
+            <p data-i18n="dc.tech">k3s v1.37.2 sobre Raspberry Pi 4 (4/4/2 GB) con arranque desde SD. Cada nodo lleva un Waveshare PoE HAT (B): datos y corriente por un solo cable Ethernet. Un switch PoE separado alimenta los tres; el router sigue siendo la puerta a Internet y no hay puertos abiertos.</p>
+          </div>
+        </div>
+
+        <div class="dc-media">
+          <figure class="dc-figure">
+            <div class="panel-bar">
+              <span class="dots"><i></i><i></i><i></i></span>
+              <div class="dc-tabs" role="tablist" aria-label="Vista del mini rack" data-i18n-aria-label="dc.tabs.aria">
+                <button class="dc-tab active" data-dc-view="diagram" role="tab" aria-selected="true" data-i18n="dc.tab.diagram">Esquema</button>
+                <button class="dc-tab" data-dc-view="photo" role="tab" aria-selected="false" data-i18n="dc.tab.photo">Foto real</button>
+              </div>
+              <span class="panel-note" data-i18n="dc.fig.note">esquema interactivo · foto real</span>
+            </div>
+            <div class="dc-view" id="dc-view-diagram">
+              <div class="dc-svg-wrap">
+              <svg id="home-rack" viewBox="0 0 760 480" role="group" aria-label="Mini rack doméstico: switch PoE, torre de cuatro capas con tres Raspberry Pi y un ventilador, router e Internet" data-i18n-aria-label="dc.svg.aria">
+                <defs>
+                  <filter id="dc-glow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                  <marker id="dc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#2b4749"/>
+                  </marker>
+                </defs>
+
+                <ellipse cx="425" cy="440" rx="185" ry="18" fill="#000" opacity=".4"/>
+                <ellipse cx="125" cy="408" rx="95" ry="13" fill="#000" opacity=".4"/>
+
+                <!-- Ventilador de 120 mm, detrás de la torre -->
+                <g aria-hidden="true">
+                  <rect x="195" y="215" width="140" height="140" rx="14" fill="#0a1214" stroke="#2b4749"/>
+                  <circle cx="265" cy="285" r="60" class="dc-fan-ring"/>
+                  <g class="dc-fan-blades">
+                    <path d="M265 285 C282 266, 305 268, 315 283 C306 292, 283 296, 265 285 Z" class="dc-fan-blade"/>
+                    <path d="M265 285 C282 266, 305 268, 315 283 C306 292, 283 296, 265 285 Z" class="dc-fan-blade" transform="rotate(72 265 285)"/>
+                    <path d="M265 285 C282 266, 305 268, 315 283 C306 292, 283 296, 265 285 Z" class="dc-fan-blade" transform="rotate(144 265 285)"/>
+                    <path d="M265 285 C282 266, 305 268, 315 283 C306 292, 283 296, 265 285 Z" class="dc-fan-blade" transform="rotate(216 265 285)"/>
+                    <path d="M265 285 C282 266, 305 268, 315 283 C306 292, 283 296, 265 285 Z" class="dc-fan-blade" transform="rotate(288 265 285)"/>
+                  </g>
+                  <circle cx="265" cy="285" r="9" fill="#0e181a" stroke="#2b4749"/>
+                </g>
+                <text x="265" y="205" text-anchor="middle" class="dc-sub" data-i18n="dc.label.fan">ventilador 120 mm</text>
+                <path d="M265 209 V219" class="dc-leader"/>
+
+                <!-- Internet -->
+                <g class="dc-hot" data-node="edge" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.edge">Internet: la puerta pública; abre el cajón de Cloudflare</title>
+                  <path d="M 25 60 C 25 45 37 33 52 33 C 55 20 66 10 80 10 C 96 10 109 21 112 36 C 114 35 117 35 120 35 C 136 35 148 47 148 63 C 148 79 136 91 120 91 L 35 91 C 27 91 21 85 21 77 C 21 71 25 65 25 60 Z" transform="translate(58,118) scale(.92)" class="dc-cloud"/>
+                  <text x="140" y="176" text-anchor="middle" class="dc-name" data-i18n="dc.label.internet">Internet</text>
+                  <rect x="80" y="128" width="122" height="82" rx="10" class="dc-hit"/>
+                </g>
+
+                <!-- Router -->
+                <g class="dc-hot" data-node="router" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.router">Router de casa: puerta a Internet y DHCP; abre su explicación</title>
+                  <path d="M88 244 V218 M182 244 V218" class="dc-post"/>
+                  <circle cx="88" cy="216" r="3" class="dc-led"/>
+                  <circle cx="182" cy="216" r="3" class="dc-led"/>
+                  <polygon points="70,240 200,240 230,225 100,225" class="dc-plate"/>
+                  <rect x="70" y="240" width="130" height="34" class="dc-switch"/>
+                  <polygon points="200,240 230,225 230,249 200,274" class="dc-plate-edge"/>
+                  <circle cx="86" cy="257" r="2" class="dc-led"/>
+                  <text x="135" y="292" text-anchor="middle" class="dc-name" data-i18n="dc.label.router">router</text>
+                  <rect x="62" y="210" width="176" height="88" rx="8" class="dc-hit"/>
+                </g>
+
+                <!-- Switch PoE -->
+                <path d="M200 272 C 222 292, 232 312, 232 330" class="dc-cable" marker-end="url(#dc-arrow)"/>
+                <g class="dc-hot" data-node="network" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.network">Switch PoE: datos y corriente por el mismo cable; abre su explicación</title>
+                  <polygon points="50,350 200,350 238,331 88,331" class="dc-plate"/>
+                  <polygon points="200,350 238,331 238,373 200,392" class="dc-plate-edge"/>
+                  <rect x="50" y="350" width="150" height="42" class="dc-switch"/>
+                  <g class="dc-ports">
+                    <rect x="62" y="368" width="16" height="9" rx="1" class="dc-port"/>
+                    <rect x="88" y="368" width="16" height="9" rx="1" class="dc-port"/>
+                    <rect x="114" y="368" width="16" height="9" rx="1" class="dc-port"/>
+                    <rect x="140" y="368" width="16" height="9" rx="1" class="dc-port dim"/>
+                    <rect x="166" y="368" width="16" height="9" rx="1" class="dc-port dim"/>
+                  </g>
+                  <circle cx="70" cy="364" r="1.6" class="dc-led"/>
+                  <circle cx="96" cy="364" r="1.6" class="dc-led"/>
+                  <circle cx="122" cy="364" r="1.6" class="dc-led"/>
+                  <circle cx="148" cy="364" r="1.6" class="dc-led off"/>
+                  <circle cx="174" cy="364" r="1.6" class="dc-led off"/>
+                  <text x="125" y="412" text-anchor="middle" class="dc-name" data-i18n="dc.label.poe">switch PoE</text>
+                  <rect x="44" y="326" width="200" height="90" rx="8" class="dc-hit"/>
+                </g>
+                <g class="dc-hot" data-node="power" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.power">Alimentación PoE: sin SAI; abre su explicación</title>
+                  <text x="125" y="428" text-anchor="middle" class="dc-sub dc-poe-label" data-i18n="dc.label.poeSub">PoE: datos + corriente</text>
+                  <rect x="50" y="414" width="150" height="24" rx="5" class="dc-hit"/>
+                </g>
+
+                <!-- Cables del switch a cada nodo -->
+                <path d="M 205 374 C 250 374, 290 404, 328 405" class="dc-cable"/>
+                <path d="M 205 368 C 255 350, 292 354, 328 355" class="dc-cable"/>
+                <path d="M 205 362 C 255 320, 292 305, 328 305" class="dc-cable"/>
+                <circle cx="328" cy="405" r="2.4" class="dc-cable-dot"/>
+                <circle cx="328" cy="355" r="2.4" class="dc-cable-dot"/>
+                <circle cx="328" cy="305" r="2.4" class="dc-cable-dot"/>
+
+                <!-- Torre de 4 capas (5 bandejas) -->
+                <g>
+                  <path class="dc-post" d="M306 410 V206 M494 410 V206 M356 385 V181 M544 385 V181"/>
+                  <polygon points="300,410 500,410 550,385 350,385" class="dc-plate"/>
+                  <rect x="300" y="410" width="200" height="5" class="dc-plate-edge"/>
+                  <polygon points="500,410 550,385 550,390 500,415" class="dc-plate-edge"/>
+                  <polygon points="300,360 500,360 550,335 350,335" class="dc-plate"/>
+                  <rect x="300" y="360" width="200" height="5" class="dc-plate-edge"/>
+                  <polygon points="500,360 550,335 550,340 500,365" class="dc-plate-edge"/>
+                  <polygon points="300,310 500,310 550,285 350,285" class="dc-plate"/>
+                  <rect x="300" y="310" width="200" height="5" class="dc-plate-edge"/>
+                  <polygon points="500,310 550,285 550,290 500,315" class="dc-plate-edge"/>
+                  <polygon points="300,260 500,260 550,235 350,235" class="dc-plate"/>
+                  <rect x="300" y="260" width="200" height="5" class="dc-plate-edge"/>
+                  <polygon points="500,260 550,235 550,240 500,265" class="dc-plate-edge"/>
+                  <polygon points="300,210 500,210 550,185 350,185" class="dc-plate"/>
+                  <rect x="300" y="210" width="200" height="5" class="dc-plate-edge"/>
+                  <polygon points="500,210 550,185 550,190 500,215" class="dc-plate-edge"/>
+                </g>
+
+                <!-- Raspberry Pi + PoE HAT -->
+                <g class="dc-board">
+                  <polygon points="325,402 465,402 500,385 360,385"/>
+                  <rect x="325" y="402" width="140" height="6"/>
+                  <polygon points="345,396 445,396 472,384 372,384" class="dc-hat"/>
+                  <rect x="345" y="396" width="100" height="4" class="dc-hat"/>
+                  <circle cx="408" cy="389" r="6" class="dc-hat-fan"/>
+                  <path d="M402 389 H414 M408 383 V395" class="dc-hat-cross"/>
+                  <rect x="330" y="403" width="11" height="4" rx="1" class="dc-port"/>
+                  <rect x="345" y="403" width="7" height="4" rx="1" class="dc-port dim"/>
+                  <circle cx="326.5" cy="405" r="1.6" class="dc-led"/>
+                </g>
+                <g class="dc-board">
+                  <polygon points="325,352 465,352 500,335 360,335"/>
+                  <rect x="325" y="352" width="140" height="6"/>
+                  <polygon points="345,346 445,346 472,334 372,334" class="dc-hat"/>
+                  <rect x="345" y="346" width="100" height="4" class="dc-hat"/>
+                  <circle cx="408" cy="339" r="6" class="dc-hat-fan"/>
+                  <path d="M402 339 H414 M408 333 V345" class="dc-hat-cross"/>
+                  <rect x="330" y="353" width="11" height="4" rx="1" class="dc-port"/>
+                  <rect x="345" y="353" width="7" height="4" rx="1" class="dc-port dim"/>
+                  <circle cx="326.5" cy="355" r="1.6" class="dc-led"/>
+                </g>
+                <g class="dc-board">
+                  <polygon points="325,302 465,302 500,285 360,285"/>
+                  <rect x="325" y="302" width="140" height="6"/>
+                  <polygon points="345,296 445,296 472,284 372,284" class="dc-hat"/>
+                  <rect x="345" y="296" width="100" height="4" class="dc-hat"/>
+                  <circle cx="408" cy="289" r="6" class="dc-hat-fan"/>
+                  <path d="M402 289 H414 M408 283 V295" class="dc-hat-cross"/>
+                  <rect x="330" y="303" width="11" height="4" rx="1" class="dc-port"/>
+                  <rect x="345" y="303" width="7" height="4" rx="1" class="dc-port dim"/>
+                  <circle cx="326.5" cy="305" r="1.6" class="dc-led"/>
+                </g>
+
+                <!-- Capa extra -->
+                <polygon points="325,252 465,252 500,235 360,235" fill="none" stroke="#2b4749" stroke-dasharray="4 5"/>
+                <text x="565" y="250" class="dc-name dim" data-i18n="dc.label.free">capa extra</text>
+                <path d="M505 245 L560 248" class="dc-leader"/>
+
+                <!-- Etiquetas de los nodos -->
+                <text x="565" y="400" class="dc-name">cluster0</text>
+                <text x="565" y="412" class="dc-sub">Pi 4 · PoE HAT (B)</text>
+                <path d="M552 392 L562 397" class="dc-leader"/>
+                <text x="565" y="350" class="dc-name">cluster1</text>
+                <text x="565" y="362" class="dc-sub">Pi 4 · PoE HAT (B)</text>
+                <path d="M552 342 L562 347" class="dc-leader"/>
+                <text x="565" y="300" class="dc-name">cluster2</text>
+                <text x="565" y="312" class="dc-sub">Pi 4 · PoE HAT (B)</text>
+                <path d="M552 292 L562 297" class="dc-leader"/>
+                <text x="565" y="196" class="dc-name" data-i18n="dc.label.tower">mini rack · 4 capas</text>
+                <text x="565" y="208" class="dc-sub" data-i18n="dc.sub.tower">acrílico · 3 nodos</text>
+                <path d="M552 202 L560 200" class="dc-leader"/>
+
+                <!-- Zonas pulsables -->
+                <g class="dc-hot" data-node="node0" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.node0">cluster0: Raspberry Pi 4 con PoE HAT; abre sus datos en vivo</title>
+                  <rect x="315" y="380" width="390" height="34" rx="7" class="dc-hit"/>
+                </g>
+                <g class="dc-hot" data-node="node1" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.node1">cluster1: Raspberry Pi 4 con PoE HAT; abre sus datos en vivo</title>
+                  <rect x="315" y="330" width="390" height="34" rx="7" class="dc-hit"/>
+                </g>
+                <g class="dc-hot" data-node="node2" tabindex="0" role="button">
+                  <title data-i18n="dc.aria.node2">cluster2: Raspberry Pi 4 de 2 GB con PoE HAT; abre sus datos en vivo</title>
+                  <rect x="315" y="280" width="390" height="34" rx="7" class="dc-hit"/>
+                </g>
+              </svg>
+              </div>
+            </div>
+            <div class="dc-view dc-photo-view" id="dc-view-photo" hidden>
+              <a id="dc-photo-link" href="/live/mini-rack.jpg" target="_blank" rel="noopener">
+                <img id="dc-photo-img" src="/live/mini-rack.jpg" alt="Foto del mini rack" data-i18n-alt="dc.photo.alt" loading="lazy" decoding="async">
+                <span class="dc-open-badge" data-i18n="dc.photo.open">abrir ↗</span>
+              </a>
+            </div>
+            <figcaption>
+              <span id="dc-caption-diagram" data-i18n="dc.fig.caption">Mini rack GeeekPi de 4 capas: una Raspberry por capa (la torre admite cuatro), un HAT PoE encima de cada una y un ventilador de 120 mm en el lateral.</span>
+              <span id="dc-caption-photo" hidden data-i18n="dc.photo.caption">El montaje real: torre GeeekPi de 4 capas, tres Raspberry Pi con HAT PoE, ventilador de 120 mm y el switch PoE a la izquierda.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
 
     <section class="concept-strip" aria-label="Cuatro ideas para entender el homelab">

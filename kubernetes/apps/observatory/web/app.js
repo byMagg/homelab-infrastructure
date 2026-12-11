@@ -14,7 +14,7 @@ const I18N = {
     'hero.eyebrow': 'cat /proc/homelab',
     'hero.title1': 'Tres ordenadores pequeños.',
     'hero.title2': 'Todo esto, en vivo.',
-    'hero.lede': 'Esta página la sirve un cluster de Kubernetes montado en casa con tres Raspberry Pi. No es una maqueta: los datos salen del sistema real mientras lo miras.',
+    'hero.lede': 'Esta página la sirve un pequeño centro de datos montado en casa: un mini rack con tres Raspberry Pi y Kubernetes. No es una maqueta: los datos salen del sistema real mientras lo miras.',
     'hero.simple': 'No hace falta saber de servidores. Cada bloque trae una explicación sencilla y su detalle técnico justo debajo.',
     'hero.journey': 'Recorrer una visita',
     'hero.dashboards': 'Ver dashboards',
@@ -37,6 +37,49 @@ const I18N = {
     'topo.title': 'Qué pasa cuando abres esta página',
     'topo.intro': 'Tu petición pasa por seis sitios hasta volver convertida en la página que ves. Puedes recorrerla paso a paso o pulsar cualquier pieza del dibujo.',
     'topo.hint': 'Pulsa cualquier pieza para ver qué es, qué hace y sus datos en vivo.',
+    'dc.eyebrow': 'ls /home/rack',
+    'dc.title': 'Un centro de datos en casa',
+    'dc.lede': 'Un centro de datos tiene armario, servidores, switch, SAI, refrigeración y copias. Aquí no hay sala ni rack de 19 pulgadas: hay un mini rack acrílico de cuatro capas, un switch PoE y tres Raspberry Pi. La misma idea, a escala de casa.',
+    'dc.map.rack': 'Armario rack',
+    'dc.map.rackHome': 'Mini rack acrílico, 4 capas',
+    'dc.map.server': 'Servidores',
+    'dc.map.serverHome': '3 × Raspberry Pi 4 (4 + 4 + 2 GB)',
+    'dc.map.switch': 'Switch de red',
+    'dc.map.switchHome': 'Switch PoE + router de casa',
+    'dc.map.ups': 'SAI / UPS',
+    'dc.map.upsHome': 'No hay: un corte apaga el cluster',
+    'dc.map.cooling': 'Refrigeración',
+    'dc.map.coolingHome': 'Ventilador de 120 mm + los de los HAT PoE',
+    'dc.map.backup': 'Copias off-site',
+    'dc.map.backupHome': 'R2 cada noche, 14 días',
+    'dc.map.monitor': 'Monitorización',
+    'dc.map.monitorHome': 'Prometheus + avisos por ntfy',
+    'dc.honest': 'Lo que no hay: SAI, discos redundantes ni sala refrigerada. Lo que sí: tres nodos que se reparten el trabajo, copia diaria y un sistema que avisa si algo se sale de lo normal.',
+    'dc.tech': 'k3s v1.37.2 sobre Raspberry Pi 4 (4/4/2 GB) con arranque desde SD. Cada nodo lleva un Waveshare PoE HAT (B): datos y corriente por un solo cable Ethernet. Un switch PoE separado alimenta los tres; el router sigue siendo la puerta a Internet y no hay puertos abiertos.',
+    'dc.fig.note': 'esquema interactivo · foto real',
+    'dc.fig.caption': 'Mini rack GeeekPi de 4 capas: una Raspberry por capa (la torre admite cuatro), un HAT PoE encima de cada una y un ventilador de 120 mm en el lateral.',
+    'dc.tabs.aria': 'Vista del mini rack: esquema o foto real',
+    'dc.tab.diagram': 'Esquema',
+    'dc.tab.photo': 'Foto real',
+    'dc.label.fan': 'ventilador 120 mm',
+    'dc.label.internet': 'Internet',
+    'dc.label.router': 'router',
+    'dc.label.poe': 'switch PoE',
+    'dc.label.poeSub': 'PoE: datos + corriente',
+    'dc.label.free': 'capa extra',
+    'dc.label.tower': 'mini rack · 4 capas',
+    'dc.sub.tower': 'acrílico · 3 nodos',
+    'dc.svg.aria': 'Mini rack doméstico: un switch PoE, una torre de cuatro capas con tres Raspberry Pi y un ventilador, el router de casa e Internet',
+    'dc.aria.edge': 'Internet: la puerta pública; abre el cajón de Cloudflare',
+    'dc.aria.router': 'Router de casa: puerta a Internet y DHCP; abre su explicación',
+    'dc.aria.network': 'Switch PoE: datos y corriente por el mismo cable; abre su explicación',
+    'dc.aria.power': 'Alimentación PoE: sin SAI; abre su explicación',
+    'dc.aria.node0': 'cluster0: Raspberry Pi 4 con PoE HAT; abre sus datos en vivo',
+    'dc.aria.node1': 'cluster1: Raspberry Pi 4 con PoE HAT; abre sus datos en vivo',
+    'dc.aria.node2': 'cluster2: Raspberry Pi 4 de 2 GB con PoE HAT; abre sus datos en vivo',
+    'dc.photo.caption': 'El montaje real: torre GeeekPi de 4 capas, tres Raspberry Pi con HAT PoE, ventilador de 120 mm y el switch PoE a la izquierda.',
+    'dc.photo.alt': 'Foto del mini rack: torre acrílica con tres Raspberry Pi y HAT PoE, ventilador de 120 mm, switch PoE y cables Ethernet blancos',
+    'dc.photo.open': 'abrir ↗',
     'concept.hard.title': 'Tres ordenadores',
     'concept.hard.text': 'Son tres Raspberry Pi, del tamaño de una tarjeta de crédito. Están siempre encendidas en casa y se reparten el trabajo.',
     'concept.hard.tech': 'k3s v1.37.2 sobre Raspberry Pi OS Lite (Trixie), ARM64. cluster0 es el plano de control; cluster1 y cluster2 son workers. cluster2 tiene 2 GB y está etiquetado para cargas ligeras, así que el observatorio mantiene una réplica en cada nodo.',
@@ -198,11 +241,16 @@ const I18N = {
     'drawer.temp': 'temperatura',
     'drawer.disk': 'disco',
     'drawer.route': 'rutas',
+    'drawer.link': 'enlace',
+    'drawer.powerSource': 'corriente',
+    'drawer.dns': 'DNS',
     'drawer.browser': 'navegador',
     'drawer.edge': 'edge',
     'drawer.compute': 'cómputo',
     'drawer.storage': 'almacenamiento',
     'drawer.observability': 'observabilidad',
+    'drawer.network': 'red',
+    'drawer.power': 'energía',
     'drawer.workload': 'aplicación',
     'drawer.internals': 'pieza interna',
     'drawer.copy': 'copiar enlace',
@@ -236,7 +284,7 @@ const I18N = {
     'hero.eyebrow': 'cat /proc/homelab',
     'hero.title1': 'Three tiny computers.',
     'hero.title2': 'All of this, live.',
-    'hero.lede': 'This page is served by a Kubernetes cluster built at home with three Raspberry Pis. It is not a mock-up: the data comes from the real system while you watch.',
+    'hero.lede': 'This page is served by a tiny data center built at home: a mini rack with three Raspberry Pis and Kubernetes. It is not a mock-up: the data comes from the real system while you watch.',
     'hero.simple': 'You do not need to know about servers. Every block has a plain explanation and its technical detail right below.',
     'hero.journey': 'Take a tour',
     'hero.dashboards': 'See dashboards',
@@ -259,6 +307,49 @@ const I18N = {
     'topo.title': 'What happens when you open this page',
     'topo.intro': 'Your request goes through six places before coming back as the page you are reading. You can follow it step by step or click any piece in the diagram.',
     'topo.hint': 'Click any piece to see what it is, what it does and its live data.',
+    'dc.eyebrow': 'ls /home/rack',
+    'dc.title': 'A data center at home',
+    'dc.lede': 'A data center has a cabinet, servers, a switch, a UPS, cooling and backups. There is no server room or 19-inch rack here: there is a four-layer acrylic mini rack, a PoE switch and three Raspberry Pis. Same idea, home scale.',
+    'dc.map.rack': 'Rack cabinet',
+    'dc.map.rackHome': '4-layer acrylic mini rack',
+    'dc.map.server': 'Servers',
+    'dc.map.serverHome': '3 × Raspberry Pi 4 (4 + 4 + 2 GB)',
+    'dc.map.switch': 'Network switch',
+    'dc.map.switchHome': 'PoE switch + home router',
+    'dc.map.ups': 'UPS',
+    'dc.map.upsHome': 'None: a power cut stops the cluster',
+    'dc.map.cooling': 'Cooling',
+    'dc.map.coolingHome': '120 mm tower fan + PoE HAT fans',
+    'dc.map.backup': 'Off-site backup',
+    'dc.map.backupHome': 'R2 every night, 14 days',
+    'dc.map.monitor': 'Monitoring',
+    'dc.map.monitorHome': 'Prometheus + ntfy alerts',
+    'dc.honest': 'What is missing: a UPS, redundant disks and a cooled room. What is there: three nodes sharing the work, a daily backup and a system that warns when something drifts.',
+    'dc.tech': 'k3s v1.37.2 on Raspberry Pi 4 (4/4/2 GB) booting from SD. Each node carries a Waveshare PoE HAT (B): data and power over a single Ethernet cable. A separate PoE switch feeds all three; the router remains the internet gateway and no ports are open.',
+    'dc.fig.note': 'interactive diagram · real photo',
+    'dc.fig.caption': 'GeeekPi 4-layer mini rack: one Raspberry per layer (the tower fits four), a PoE HAT on each one and a 120 mm fan on the side.',
+    'dc.tabs.aria': 'Mini rack view: diagram or real photo',
+    'dc.tab.diagram': 'Diagram',
+    'dc.tab.photo': 'Real photo',
+    'dc.label.fan': '120 mm fan',
+    'dc.label.internet': 'Internet',
+    'dc.label.router': 'router',
+    'dc.label.poe': 'PoE switch',
+    'dc.label.poeSub': 'PoE: data + power',
+    'dc.label.free': 'extra layer',
+    'dc.label.tower': 'mini rack · 4 layers',
+    'dc.sub.tower': 'acrylic · 3 nodes',
+    'dc.svg.aria': 'Home mini rack: a PoE switch, a four-layer tower with three Raspberry Pis and a fan, the home router and the internet',
+    'dc.aria.edge': 'Internet: the public front door; opens the Cloudflare drawer',
+    'dc.aria.router': 'Home router: internet gateway and DHCP; opens its explanation',
+    'dc.aria.network': 'PoE switch: data and power on the same cable; opens its explanation',
+    'dc.aria.power': 'PoE power: no UPS; opens its explanation',
+    'dc.aria.node0': 'cluster0: Raspberry Pi 4 with a PoE HAT; opens its live data',
+    'dc.aria.node1': 'cluster1: Raspberry Pi 4 with a PoE HAT; opens its live data',
+    'dc.aria.node2': 'cluster2: 2 GB Raspberry Pi 4 with a PoE HAT; opens its live data',
+    'dc.photo.caption': 'The real setup: GeeekPi 4-layer tower, three Raspberry Pis with PoE HATs, a 120 mm fan and the PoE switch on the left.',
+    'dc.photo.alt': 'Photo of the mini rack: acrylic tower with three Raspberry Pis and PoE HATs, a 120 mm fan, a PoE switch and white Ethernet cables',
+    'dc.photo.open': 'open ↗',
     'concept.hard.title': 'Three computers',
     'concept.hard.text': 'Three Raspberry Pis, each the size of a credit card. They stay on at home and share the work.',
     'concept.hard.tech': 'k3s v1.37.2 on Raspberry Pi OS Lite (Trixie), ARM64. cluster0 is the control plane; cluster1 and cluster2 are workers. cluster2 has 2 GB and is labelled for light workloads, so the observatory keeps one replica per node.',
@@ -420,11 +511,16 @@ const I18N = {
     'drawer.temp': 'temperature',
     'drawer.disk': 'disk',
     'drawer.route': 'routes',
+    'drawer.link': 'link',
+    'drawer.powerSource': 'power',
+    'drawer.dns': 'DNS',
     'drawer.browser': 'browser',
     'drawer.edge': 'edge',
     'drawer.compute': 'compute',
     'drawer.storage': 'storage',
     'drawer.observability': 'observability',
+    'drawer.network': 'network',
+    'drawer.power': 'power',
     'drawer.workload': 'application',
     'drawer.internals': 'internal piece',
     'drawer.copy': 'copy link',
@@ -623,6 +719,24 @@ const NODE_INFO = {
     title: { es: 'Traefik', en: 'Traefik' },
     simple: { es: 'El recepcionista del cluster: mira el dominio y la ruta, y decide a qué aplicación mandar la petición.', en: 'The cluster receptionist: it looks at the host and path, then decides which application gets the request.' },
     tech: { es: 'Ingress por Host: dbarroso.dev/ → portfolio y /live → observatory. ServiceLB publica 80/443 y las métricas viven en :9100.', en: 'Ingress by Host: dbarroso.dev/ → portfolio and /live → observatory. ServiceLB publishes 80/443 and metrics live on :9100.' },
+  },
+  router: {
+    kind: 'drawer.network',
+    title: { es: 'Router de casa', en: 'Home router' },
+    simple: { es: 'Es la puerta a Internet y el DHCP de la casa. Entrega el DNS interno a los dispositivos, pero no reenvía puertos al cluster.', en: 'It is the internet gateway and the home DHCP. It hands out the internal DNS to devices, but it does not forward ports to the cluster.' },
+    tech: { es: 'El router entrega AdGuard como DNS y mantiene la LAN de casa. El tráfico público entra por Cloudflare Tunnel, así que no hay NAT ni reenvío de puertos hacia k3s.', en: 'The router hands out AdGuard as DNS and keeps the home LAN. Public traffic arrives through Cloudflare Tunnel, so there is no NAT or port forwarding into k3s.' },
+  },
+  network: {
+    kind: 'drawer.network',
+    title: { es: 'Switch PoE', en: 'PoE switch' },
+    simple: { es: 'Lleva dos cosas por el mismo cable: la red y la corriente. Así las tres Raspberry se alimentan sin regleta ni fuentes sueltas.', en: 'It carries two things over the same cable: network and power. That is how the three Raspberry Pis run without a power strip or separate supplies.' },
+    tech: { es: 'Switch PoE separado del router; cada nodo lleva un Waveshare PoE HAT (B). El enlace es Ethernet y los ventiladores de los HAT van a 3,3 V para que no molesten. Sin SAI: un corte de luz apaga el cluster.', en: 'A PoE switch separate from the router; each node carries a Waveshare PoE HAT (B). The link is Ethernet and the HAT fans run at 3.3 V to keep them quiet. No UPS: a power cut stops the cluster.' },
+  },
+  power: {
+    kind: 'drawer.power',
+    title: { es: 'Alimentación PoE', en: 'PoE power' },
+    simple: { es: 'No hay regleta ni SAI: la electricidad viaja por el cable de red. Si se va la luz, el cluster se apaga y vuelve solo al arrancar; los datos están en la copia diaria.', en: 'There is no power strip or UPS: electricity travels over the network cable. If the power goes out, the cluster stops and comes back on its own; the data is in the daily backup.' },
+    tech: { es: 'Power over Ethernet con un Waveshare PoE HAT (B) en cada nodo. El ventilador de la torre es de 120 mm y los de los HAT van a 3,3 V para reducir ruido. Sin respaldo de batería.', en: 'Power over Ethernet with a Waveshare PoE HAT (B) on each node. The tower fan is 120 mm and the HAT fans run at 3.3 V to reduce noise. No battery backup.' },
   },
   cluster: {
     kind: 'drawer.compute',
@@ -1820,6 +1934,24 @@ function renderDrawer() {
     stats.push(drawerStat(t('drawer.route'), '/ → portfolio'));
     stats.push(drawerStat(t('drawer.route'), '/live → observatory'));
     stats.push(drawerStat(t('drawer.status'), 'Ready', 'ok'));
+  } else if (id === 'network') {
+    const edge = data.edge || {};
+    const summary = data.summary || {};
+    stats.push(drawerStat(t('stat.nodes'), `${summary.nodesReady ?? '--'}/${summary.nodesTotal ?? '--'}`));
+    stats.push(drawerStat(t('drawer.tunnel'), `${edge.tunnelReady || 0}/${edge.tunnelTotal || 0}`));
+    stats.push(drawerStat(t('drawer.link'), '1 GbE'));
+    stats.push(drawerStat(t('drawer.powerSource'), 'PoE'));
+  } else if (id === 'router') {
+    const edge = data.edge || {};
+    const summary = data.summary || {};
+    const probe = edge.probe;
+    stats.push(drawerStat(t('stat.nodes'), `${summary.nodesReady ?? '--'}/${summary.nodesTotal ?? '--'}`));
+    stats.push(drawerStat(t('drawer.tunnel'), `${edge.tunnelReady || 0}/${edge.tunnelTotal || 0}`));
+    stats.push(drawerStat(t('drawer.probe'), probe ? `${probe.ms} ms · ${probe.status}` : '--'));
+    stats.push(drawerStat(t('drawer.dns'), 'AdGuard'));
+  } else if (id === 'power') {
+    stats.push(drawerStat(t('drawer.powerSource'), 'PoE'));
+    stats.push(drawerStat(t('drawer.uptime'), fmtDuration((data.summary || {}).uptimeSeconds)));
   } else if (id === 'browser') {
     const probe = data.edge && data.edge.probe;
     stats.push(drawerStat(t('drawer.probe'), probe ? `${probe.ms} ms · ${probe.status}` : '--'));
@@ -1852,6 +1984,12 @@ function applyLang() {
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
     node.placeholder = t(node.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll('[data-i18n-alt]').forEach((node) => {
+    node.alt = t(node.dataset.i18nAlt);
+  });
+  document.querySelectorAll('[data-i18n-aria-label]').forEach((node) => {
+    node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel));
   });
   document.querySelectorAll('.lang-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === state.lang);
@@ -1930,6 +2068,41 @@ function setupNav() {
   }
 }
 
+// La foto real del mini rack es opcional: si el fichero no está en el
+// ConfigMap, la pestaña desaparece y se queda el esquema.
+function setRackView(view) {
+  const isPhoto = view === 'photo';
+  document.querySelectorAll('.dc-tab').forEach((btn) => {
+    const active = btn.dataset.dcView === view;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const diagram = $('dc-view-diagram');
+  const photo = $('dc-view-photo');
+  const capDiagram = $('dc-caption-diagram');
+  const capPhoto = $('dc-caption-photo');
+  if (diagram) diagram.hidden = isPhoto;
+  if (photo) photo.hidden = !isPhoto;
+  if (capDiagram) capDiagram.hidden = isPhoto;
+  if (capPhoto) capPhoto.hidden = !isPhoto;
+}
+
+function setupPhoto() {
+  const img = $('dc-photo-img');
+  const tab = document.querySelector('.dc-tab[data-dc-view="photo"]');
+  if (!img || !tab) return;
+  fetch(img.getAttribute('src'), { method: 'HEAD' })
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // En móvil la foto se lee mejor que el esquema: se abre por defecto.
+      if (window.matchMedia('(max-width: 760px)').matches) setRackView('photo');
+    })
+    .catch(() => {
+      tab.hidden = true;
+      setRackView('diagram');
+    });
+}
+
 function init() {
   document.querySelectorAll('.lang-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1954,6 +2127,10 @@ function init() {
   if (toggle) toggle.addEventListener('click', () => {
     state.showInternals = !state.showInternals;
     renderWorkloadGrid();
+  });
+
+  document.querySelectorAll('.dc-tab').forEach((btn) => {
+    btn.addEventListener('click', () => setRackView(btn.dataset.dcView));
   });
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -2046,6 +2223,7 @@ function init() {
 
   applyTopologyLayout();
   applyLang();
+  setupPhoto();
   refresh();
   loadDashboards();
   setInterval(refresh, 15000);
