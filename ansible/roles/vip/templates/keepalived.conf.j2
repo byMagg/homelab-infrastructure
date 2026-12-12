@@ -26,6 +26,7 @@ vrrp_instance VI_API {
     virtual_ipaddress {
         {{ kube_api_vip }}/24 dev eth0
         {{ adguard_dns_vip }}/24 dev eth0
+        {{ traefik_vip }}/24 dev eth0
     }
     track_script {
         check_k3s
