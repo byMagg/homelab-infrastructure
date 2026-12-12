@@ -1,0 +1,4 @@
+---
+- name: Recargar systemd (pvc-backup)
+  ansible.builtin.systemd:
+    daemon_reload: true

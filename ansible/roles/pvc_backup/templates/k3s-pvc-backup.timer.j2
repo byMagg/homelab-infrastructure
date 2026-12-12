@@ -1,0 +1,10 @@
+[Unit]
+Description=Timer del backup de PVC local-path (semanal)
+
+[Timer]
+OnCalendar={{ pvc_backup_schedule }}
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

@@ -39,3 +39,10 @@ backup_schedule: "*-*-* 03:15:00"
 backup_local_retention: 4  # 4 días en /var/backups/k3s
 backup_r2_secret: "r2-backup"  # Secret en kube-system (SealedSecret)
 backup_r2_retention_days: 14
+
+# --- Fase 7b: PVC local-path ----------------------------------------------
+# Semanal: Prometheus (~1,7 GB) domina el tamaño. No entran en el snapshot.
+pvc_backup_dir: /var/backups/k3s-pvc
+pvc_backup_schedule: "Sun *-*-* 04:00:00"
+pvc_backup_local_retention: 2
+pvc_backup_r2_retention_days: 21

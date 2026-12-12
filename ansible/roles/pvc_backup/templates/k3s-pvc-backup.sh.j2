@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Backup de los PVC local-path de este nodo (Prometheus, AdGuard, Grafana...).
+# No entran en el snapshot de etcd. Generado por Ansible (rol pvc_backup).
+set -euo pipefail
+umask 077
+
+K3S=/usr/local/bin/k3s
+SRC=/var/lib/rancher/k3s/storage
+DEST={{ pvc_backup_dir }}
+SECRET_NS=kube-system
+SECRET_NAME={{ backup_r2_secret }}
+RETENTION_LOCAL={{ pvc_backup_local_retention }}
+RETENTION_DAYS={{ pvc_backup_r2_retention_days }}
+HOST=$(hostname)
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+NAME="k3s-pvc-${HOST}-${STAMP}.tar.gz"
+
+exec 9>/run/k3s-pvc-backup.lock
+flock -n 9 || { echo "ya hay un backup en curso"; exit 0; }
+
+if [ ! -d "$SRC" ] || [ -z "$(ls -A "$SRC" 2>/dev/null)" ]; then
+  logger -t k3s-pvc-backup "sin PVCs en $SRC; nada que copiar"
+  exit 0
+fi
+
+mkdir -p "$DEST"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+# Copia en caliente (best-effort: los PVC montados pueden estar escribiendo).
+# tar sale 1 si un fichero cambia durante la lectura; eso no invalida la copia.
+rc=0
+tar -czf "$DEST/$NAME" -C "$SRC" . || rc=$?
+if [ "$rc" -gt 1 ]; then
+  logger -t k3s-pvc-backup "tar falló (rc=$rc)"
+  exit "$rc"
+elif [ "$rc" -eq 1 ]; then
+  logger -t k3s-pvc-backup "aviso: algún fichero cambió durante la copia"
+fi
+sha256sum "$DEST/$NAME" | awk '{print $1}' > "$DEST/$NAME.sha256"
+chmod 600 "$DEST/$NAME" "$DEST/$NAME.sha256"
+logger -t k3s-pvc-backup "copia local: $DEST/$NAME"
+
+count=$(ls -1 "$DEST"/k3s-pvc-*.tar.gz 2>/dev/null | wc -l)
+if [ "$count" -gt "$RETENTION_LOCAL" ]; then
+  ls -1t "$DEST"/k3s-pvc-*.tar.gz | tail -n +"$((RETENTION_LOCAL + 1))" | xargs -r rm -f
+fi
+for sums in "$DEST"/k3s-pvc-*.sha256; do
+  [ -e "$sums" ] || continue
+  [ -e "${sums%.sha256}" ] || rm -f "$sums"
+done
+
+if ! "$K3S" kubectl -n "$SECRET_NS" get secret "$SECRET_NAME" >/dev/null 2>&1; then
+  logger -t k3s-pvc-backup "R2 no configurado ($SECRET_NS/$SECRET_NAME); solo copia local"
+  exit 0
+fi
+
+"$K3S" kubectl -n "$SECRET_NS" get secret "$SECRET_NAME" -o json > "$TMP/secret.json"
+get_secret() {
+  python3 - "$TMP/secret.json" "$1" <<'PY'
+import base64
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)["data"]
+sys.stdout.write(base64.b64decode(data[sys.argv[2]]).decode())
+PY
+}
+
+FOLDER=$(get_secret folder)
+[ -n "$FOLDER" ] || FOLDER=k3s
+export RCLONE_CONFIG_R2_TYPE=s3
+export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
+export RCLONE_CONFIG_R2_ENDPOINT="$(get_secret endpoint)"
+export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(get_secret access_key)"
+export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(get_secret secret_key)"
+export RCLONE_CONFIG_R2_REGION="$(get_secret region)"
+export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+REMOTE="r2:$(get_secret bucket)/${FOLDER}/pvc/${HOST}"
+
+rclone copyto "$DEST/$NAME" "$REMOTE/$NAME" --s3-no-head --config /dev/null
+rclone copyto "$DEST/$NAME.sha256" "$REMOTE/$NAME.sha256" --s3-no-head --config /dev/null
+rclone delete "$REMOTE" --min-age "${RETENTION_DAYS}d" --include 'k3s-pvc-*' --config /dev/null
+logger -t k3s-pvc-backup "subida a R2 correcta: $REMOTE/$NAME"

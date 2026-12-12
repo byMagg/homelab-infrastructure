@@ -1,0 +1,47 @@
+---
+- name: Instalar rclone para la subida a R2
+  ansible.builtin.apt:
+    name: rclone
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Crear directorio de backups de PVC
+  ansible.builtin.file:
+    path: "{{ pvc_backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Instalar script de backup de PVC
+  ansible.builtin.template:
+    src: k3s-pvc-backup.sh.j2
+    dest: /usr/local/sbin/k3s-pvc-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Instalar unidad systemd del backup de PVC
+  ansible.builtin.template:
+    src: k3s-pvc-backup.service.j2
+    dest: /etc/systemd/system/k3s-pvc-backup.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recargar systemd (pvc-backup)
+
+- name: Instalar timer del backup de PVC
+  ansible.builtin.template:
+    src: k3s-pvc-backup.timer.j2
+    dest: /etc/systemd/system/k3s-pvc-backup.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recargar systemd (pvc-backup)
+
+- name: Habilitar y arrancar el timer
+  ansible.builtin.systemd:
+    name: k3s-pvc-backup.timer
+    enabled: true
+    state: started

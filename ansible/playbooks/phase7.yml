@@ -7,3 +7,11 @@
   gather_facts: true
   roles:
     - backup
+
+- name: Fase 7b - backup de los PVC local-path
+  # Cada nodo copia sus propios PVC (no están en el snapshot de etcd).
+  hosts: k3s_cluster
+  become: true
+  gather_facts: true
+  roles:
+    - pvc_backup
