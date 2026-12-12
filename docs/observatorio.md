@@ -86,8 +86,10 @@ binaria; el ConfigMap completo debe quedar por debajo de 1 MiB.
 | Dashboards | CPU/mem/temperatura, peticiones web, API y top de pods | Prometheus (consultas cerradas) |
 
 La topología SVG conecta navegador → Cloudflare → Traefik → cluster → R2 y
-Prometheus. El **recorrido guiado** resalta cada pieza y explica qué ocurre; al
-pulsar cualquier nodo se abre un cajón con su explicación y datos en vivo. En
+Prometheus. Los tres nodos se dibujan como **servers con etcd** (HA, quórum
+2 de 3) y el rótulo del cluster lo resume. El **recorrido guiado** resalta cada
+pieza y explica qué ocurre; al pulsar cualquier nodo se abre un cajón con su
+explicación y datos en vivo. En
 pantallas de hasta 980 px el mismo SVG se recoloca en vertical (`viewBox`
 420x720, cluster con los tres nodos en fila) para que el recorrido no saque
 piezas fuera de pantalla; no hay scroll lateral ni marcado duplicado.
@@ -99,17 +101,18 @@ de datos tiene armario, servidores, switch, SAI, refrigeración y copias; aquí
 todo cabe en un mini rack acrílico GeeekPi de cuatro capas. La ficha de
 equivalencias compara pieza a pieza y el detalle técnico explica el montaje real.
 
-Dentro de la misma figura hay dos vistas:
+El esquema y la foto real se muestran **a la vez**, lado a lado en escritorio y
+apilados en móvil:
 
-- **Esquema:** SVG isométrico con la torre, las tres Raspberry, el HAT PoE, el
-  ventilador de 120 mm, el switch PoE, el router e Internet. Cada pieza es un
-  botón (`data-node`): las tres Raspberry abren el cajón de su nodo con datos en
-  vivo; el switch, el router y la alimentación PoE tienen cajón propio. El
-  ventilador es decorativo; las piezas interactivas reutilizan los cajones que
-  ya existen y no exponen métricas nuevas.
+- **Esquema:** SVG isométrico con la torre, las tres Raspberry, el HAT PoE, los
+  tres SSD USB de la capa superior, el ventilador de 120 mm, el switch PoE, el
+  router e Internet. Cada pieza es un botón (`data-node`): las tres Raspberry
+  abren el cajón de su nodo con datos en vivo; el switch, el router y la
+  alimentación PoE tienen cajón propio. El ventilador es decorativo; las piezas
+  interactivas reutilizan los cajones que ya existen y no exponen métricas
+  nuevas.
 - **Foto real:** `web/mini-rack.jpg`, la torre tal y como está montada, con el
-  switch PoE y los cables. En móvil se abre por defecto porque se lee mejor; el
-  esquema queda a un toque. La foto abre a tamaño completo.
+  switch PoE y los cables. La foto abre a tamaño completo.
 
 El PoE es real: cada nodo lleva un Waveshare PoE HAT (B) y un switch PoE
 separado entrega datos y corriente por el mismo cable Ethernet. No hay SAI: un
@@ -121,14 +124,14 @@ La foto se sirve como el resto de estáticos, pero al ser binaria
 `configMapGenerator` la mete en `binaryData`. La imagen debe ser pequeña (unos
 cientos de KB): el ConfigMap completo no puede pasar de 1 MiB. Conviene revisar
 que no lleve EXIF con ubicación. `server.js` la detecta al arrancar y
-`setupPhoto()` comprueba con un `HEAD` que existe antes de enseñar la pestaña;
-si falta, la figura se queda en el esquema sin imagen rota.
+`setupPhoto()` comprueba con un `HEAD` que existe antes de enseñar la columna
+de la foto; si falta, se oculta y queda solo el esquema, sin imagen rota.
 
 ## Explicaciones, idiomas y enlaces directos
 
-- Cada bloque tiene una explicación en lenguaje claro **siempre visible** y su
-  detalle técnico justo debajo, también visible. No hay desplegables ni modos
-  que activar.
+- Cada bloque tiene una explicación en lenguaje claro y su **detalle técnico
+  plegable** justo debajo: se abre con un clic, así la página se lee de un
+  vistazo sin renunciar al contexto técnico.
 - Selector **ES / EN** (o `?lang=en`): traduce la interfaz. Los nombres de apps
   y estados de Argo se mantienen tal cual.
 - Recorrido de una petición en 5 pasos, con reproducción automática o manual.
