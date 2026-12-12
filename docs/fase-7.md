@@ -1,5 +1,9 @@
 # Fase 7 — Backup y recuperación (DR)
 
+> **Histórico desde el 2026-12-12**: el cluster pasó a etcd embebido (HA) y el
+> backup usa ahora `k3s etcd-snapshot save` + rclone. Ver `docs/ssd-ha.md` y
+> el rol `backup` actual. Este documento describe el sistema SQLite anterior.
+
 Fecha: 2026-11-22
 Estado: **completado** (2026-11-22): copia diaria local, réplica en R2
 (`homelab/k3s`, 14 días), credenciales selladas y restauración probada.

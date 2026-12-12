@@ -168,14 +168,16 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   del repo y el siguiente ciclo (~2 min) lo corrige. Estrategia `newest-build`
   porque los tags son `sha-<commit>` y no se ordenan por nombre; con
   `platforms: [linux/arm64]` para elegir el manifiesto correcto.
-- Backup (Fase 7): `cluster0` es **SQLite/kine**, no etcd, así que
-  `k3s etcd-snapshot` falla con `etcd datastore disabled` y `--etcd-s3` no
-  aplica. El rol `backup` usa la API `.backup` de SQLite vía `python3` (nunca
-  `cp` con k3s arrancado, el WAL corrompe la copia) y sube `state.db` + token +
-  `/etc/rancher/k3s` a R2 con rclone si existe el Secret `kube-system/r2-backup`.
-  El timer es `k3s-backup.timer` (diario a las 03:15). El token va en el
-  archivo: sin él el snapshot no se puede descifrar. `rclone` 1.60.1 de Trixie
-  necesita `--s3-no-head` con R2.
+- Backup: con **etcd embebido** (desde el 2026-12-12) el rol `backup` hace
+  `k3s etcd-snapshot save`, lo empaqueta con el token y `/etc/rancher/k3s` +
+  `server/{tls,cred,manifests}`, y lo sube a R2 con rclone (Secret
+  `kube-system/r2-backup`). El timer `k3s-backup.timer` (03:15) corre solo en
+  `k3s_primary`. Restauración: `k3s-datastore-restore <tar.gz> --yes
+  [--new-host]`, que ejecuta `k3s server --cluster-reset
+  --cluster-reset-restore-path`; en HA hay que resetear el resto de servers
+  para que se reúnan. El backup SQLite de la Fase 7 ya no aplica
+  (`docs/fase-7.md` queda como histórico). `rclone` 1.60.1 de Trixie necesita
+  `--s3-no-head` con R2.
 - Almacenamiento USB/SSD: los adaptadores **JMicron (`152d:0583`) no sirven**
   en el Pi 4: las lecturas grandes cuelgan el VL805 (`Host System Error`,
   `uas_eh_abort`) y el arranque USB falla. El **UGREEN con Realtek

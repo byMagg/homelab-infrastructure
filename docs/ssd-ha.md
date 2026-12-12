@@ -94,9 +94,9 @@ control viejo (evita un estado desfasado con el mismo token/CA).
 - [x] Aplicar la HA de 3 servers (2026-12-12): `cluster-init` en cluster0 y
       unión de cluster1/2 como servers. Requiere 2379/2380 en UFW.
 - [ ] Migrar cluster1 y cluster2 al SSD (instalación limpia o `rpi-clone`).
-- [ ] Sustituir el backup SQLite por snapshots de etcd (`k3s etcd-snapshot` +
-      `--etcd-s3`).
-- [ ] Probar restauración desde snapshot de etcd.
+- [x] Sustituir el backup SQLite por snapshots de etcd (2026-12-12):
+      `k3s etcd-snapshot save` + tar + rclone a R2.
+- [ ] Probar restauración desde snapshot de etcd (cluster-reset).
 - [ ] Revisar el PoE HAT (ventilador) si hace ruido.
 
 ## Clon con `rpi-clone` (cluster0)

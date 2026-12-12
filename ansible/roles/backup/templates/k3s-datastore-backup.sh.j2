@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Backup consistente del datastore SQLite de k3s (cluster0 usa kine, no etcd).
-# Generado por Ansible (rol backup). No editar en el nodo: docs/fase-7.md
+# Backup consistente del datastore etcd de k3s (HA con 3 servers).
+# Generado por Ansible (rol backup). No editar en el nodo: docs/ssd-ha.md
 set -euo pipefail
 umask 077
 
 K3S=/usr/local/bin/k3s
 DATA_DIR=/var/lib/rancher/k3s/server
+SNAP_DIR=$DATA_DIR/db/snapshots
 DEST={{ backup_dir }}
 METRICS_DIR={{ backup_textfile_dir }}
 SECRET_NS=kube-system
@@ -18,7 +19,7 @@ NAME="k3s-state-${STAMP}.tar.gz"
 exec 9>/run/k3s-datastore-backup.lock
 flock -n 9 || { echo "ya hay un backup en curso"; exit 0; }
 
-mkdir -p "$DEST"
+mkdir -p "$DEST" "$SNAP_DIR"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
@@ -39,31 +40,22 @@ write_metrics() {
   mv "$tmp" "$METRICS_DIR/k3s_backup.prom"
 }
 
-# Copia online y consistente con la API de backup de SQLite: no se copian a
-# mano state.db/-wal mientras k3s escribe.
-python3 - "$DATA_DIR/db/state.db" "$TMP/state.db" <<'PY'
-import sqlite3
-import sys
+# Snapshot online de etcd (no se copian ficheros a mano).
+"$K3S" etcd-snapshot save --name "k3s-state-${STAMP}" >/dev/null
+SNAP=$(ls -1t "$SNAP_DIR"/k3s-state-"${STAMP}"-* 2>/dev/null | head -1)
+[ -n "$SNAP" ] || { logger -t k3s-backup "no se encontró el snapshot"; exit 1; }
+install -m 600 "$SNAP" "$TMP/snapshot"
 
-src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-dst = sqlite3.connect(sys.argv[2])
-with dst:
-    src.backup(dst)
-dst.close()
-src.close()
-PY
-
-# El token es imprescindible para restaurar (cifra datos del bootstrap).
+# El token es imprescindible para restaurar.
 install -m 600 "$DATA_DIR/token" "$TMP/token"
 mkdir -p "$TMP/etc" "$TMP/server"
 cp -a /etc/rancher/k3s/. "$TMP/etc/"
-# Con SQLite, k3s NO reconstruye estas CA desde el datastore: van en el backup
-# para poder restaurar en un nodo nuevo sin romper la confianza de los agentes.
-cp -a "$DATA_DIR/tls" "$TMP/server/tls"
-cp -a "$DATA_DIR/cred" "$TMP/server/cred"
-cp -a "$DATA_DIR/manifests" "$TMP/server/manifests"
+# Copia de las CA/certs y manifests: útiles para restaurar en un nodo nuevo.
+for dir in tls cred manifests; do
+  [ -d "$DATA_DIR/$dir" ] && cp -a "$DATA_DIR/$dir" "$TMP/server/$dir"
+done
 
-tar -czf "$DEST/$NAME" -C "$TMP" state.db token etc server
+tar -czf "$DEST/$NAME" -C "$TMP" snapshot token etc server
 sha256sum "$DEST/$NAME" | awk '{print $1}' > "$DEST/$NAME.sha256"
 chmod 600 "$DEST/$NAME" "$DEST/$NAME.sha256"
 logger -t k3s-backup "copia local creada: $DEST/$NAME"
