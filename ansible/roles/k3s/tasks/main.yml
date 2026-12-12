@@ -65,18 +65,6 @@
 
 # --- Servidores secundarios ------------------------------------------------
 
-- name: Escribir token de unión
-  ansible.builtin.copy:
-    content: "{{ hostvars[groups['k3s_primary'][0]].k3s_token_raw.content | b64decode | trim }}\n"
-    dest: /etc/rancher/k3s/join-token
-    owner: root
-    group: root
-    mode: "0600"
-  no_log: true
-  when:
-    - inventory_hostname in groups['k3s_server']
-    - inventory_hostname != groups['k3s_primary'][0]
-
 - name: Detectar instalación previa como agente
   ansible.builtin.stat:
     path: /etc/systemd/system/k3s-agent.service
@@ -90,7 +78,7 @@
     path: /var/backups/k3s
     state: directory
     mode: "0700"
-  when: k3s_agent_unit is defined and k3s_agent_unit.stat.exists
+  when: k3s_agent_unit.stat is defined and k3s_agent_unit.stat.exists
 
 # Convertir un nodo que era agente: el desinstalador borra
 # /var/lib/rancher/k3s, así que se aparta antes el almacenamiento de
@@ -101,14 +89,37 @@
   args:
     creates: /var/backups/k3s/local-path-storage
     removes: /var/lib/rancher/k3s/storage
-  when: k3s_agent_unit is defined and k3s_agent_unit.stat.exists
+  when: k3s_agent_unit.stat is defined and k3s_agent_unit.stat.exists
 
 - name: Desinstalar k3s agent (conversión a server)
   ansible.builtin.command:
     cmd: /usr/local/bin/k3s-agent-uninstall.sh
   args:
     removes: /etc/systemd/system/k3s-agent.service
-  when: k3s_agent_unit is defined and k3s_agent_unit.stat.exists
+  when: k3s_agent_unit.stat is defined and k3s_agent_unit.stat.exists
+
+# El token se escribe después de desinstalar: el desinstalador puede borrar
+# /etc/rancher/k3s.
+- name: Asegurar el directorio de configuración tras desinstalar el agente
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0700"
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname != groups['k3s_primary'][0]
+
+- name: Escribir token de unión
+  ansible.builtin.copy:
+    content: "{{ hostvars[groups['k3s_primary'][0]].k3s_token_raw.content | b64decode | trim }}\n"
+    dest: /etc/rancher/k3s/join-token
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when:
+    - inventory_hostname in groups['k3s_server']
+    - inventory_hostname != groups['k3s_primary'][0]
 
 - name: Configurar los servidores secundarios
   ansible.builtin.template:

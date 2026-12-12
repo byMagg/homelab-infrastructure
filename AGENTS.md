@@ -79,7 +79,9 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   conflicto de nombre: revisa `/etc/avahi/hosts` en todos los nodos por
   entradas estáticas que reclamen la misma IP.
 - UFW permite puertos del cluster solo desde `192.168.1.0/24`; un cambio de
-  puerto en k3s exige actualizar `ansible/roles/common/tasks/main.yml`.
+  puerto en k3s exige actualizar `ansible/roles/common/tasks/main.yml`. Incluye
+  **2379/2380 (etcd)**: sin ellos los servers nuevos no se unen y k3s repite
+  `MemberAdd request timed out`.
 - Argo CD se **autogestiona** (`kubernetes/apps/argocd`, Application `argocd`):
   la base es remota (`install.yaml` del tag) y `server.insecure` vive en
   `cmd-params.yaml`, no en un `kubectl patch`. Es la única app con
@@ -267,9 +269,12 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
 - Almacenamiento en SSD y HA: **cluster0 migrado al SSD el 2026-12-12** con
   instalación limpia (imagen oficial), Fase 0 reaplicada, k3s reinstalado y
   datastore restaurado desde el backup; journald ya persistente
-  (`homelab_root_on_ssd: true`). La SD sigue puesta como reserva de arranque,
-  con `k3s.service` enmascarado. cluster1 y cluster2 siguen en SD y la HA de 3
-  servers está preparada en la rama `feat/ssd-ha`. Ver `docs/ssd-ha.md`.
+  (`homelab_root_on_ssd: true`). La SD sigue puesta como reserva de arranque.
+  **HA aplicada el 2026-12-12**: los tres nodos son `control-plane,etcd` con
+  etcd embebido (cluster0 migró el SQLite con `cluster-init` y cluster1/2 se
+  reinstalaron como servers). El backup SQLite de la Fase 7 queda **obsoleto**
+  hasta pasarlo a snapshots de etcd. cluster1 y cluster2 siguen en SD. Ver
+  `docs/ssd-ha.md`.
 - Observatorio público: `kubernetes/apps/observatory` sirve
   `dbarroso.dev/live` (Ingress PathPrefix `/live`, gana a `/` del portfolio) y
   `observatory.homelab.home.arpa`. BFF Node sin dependencias; consulta

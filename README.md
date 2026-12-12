@@ -207,11 +207,10 @@ Las fases están documentadas en `docs/fase-0.md` … `docs/fase-7.md`.
 - Siguiente: métricas de AdGuard (fase 5), monitor externo, hardening del build
   del portfolio (fase 6b), PVCs de las apps (fase 7b), TLS interno (fase 4) y
   hardening/upgrades (fase 8).
-- Almacenamiento en SSD: **cluster0 migrado el 2026-12-12** con instalación
-  limpia de Raspberry Pi OS en el SSD (el clon rsync no arrancaba por USB),
-  Fase 0 reaplicada y datastore restaurado desde el backup. cluster1 y
-  cluster2 siguen en SD; la HA de 3 servers está preparada en la rama
-  `feat/ssd-ha`. Ver `docs/ssd-ha.md`.
+- Almacenamiento en SSD y **HA con 3 servers**: cluster0 arranca del SSD desde
+  el 2026-12-12 y los tres nodos son `control-plane,etcd` con etcd embebido.
+  cluster1 y cluster2 siguen en SD. El backup SQLite queda pendiente de pasar a
+  snapshots de etcd. Ver `docs/ssd-ha.md`.
 
 ## Ejecución
 

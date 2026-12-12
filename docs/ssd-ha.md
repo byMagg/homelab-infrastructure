@@ -1,8 +1,13 @@
 # Sistema en SSD y alta disponibilidad
 
-Estado (2026-12-12): **cluster0 migrado al SSD** con una instalación limpia y
-el cluster restaurado. cluster1 y cluster2 siguen en la SD; la HA con 3 servers
-está preparada pero sin aplicar.
+Estado (2026-12-12): **cluster0 arranca del SSD** y la **HA con 3 servers
+(etcd embebido) está aplicada**. cluster1 y cluster2 siguen en la SD. El backup
+SQLite de la Fase 7 queda obsoleto hasta pasarlo a snapshots de etcd.
+
+Nota: el SSD de cluster0 acabó con el **sistema antiguo clonado con
+`rpi-clone`** (se probó antes la instalación limpia y también arrancó; el clon
+se hizo después a petición). `rpi-clone` deja vacía la partición de boot porque
+desmonta `/boot/firmware` del origen: hay que copiarla a mano después.
 
 ## Objetivo
 
@@ -86,11 +91,25 @@ control viejo (evita un estado desfasado con el mismo token/CA).
 
 ## Pendiente
 
-- [ ] Migrar cluster1 y cluster2 con el mismo procedimiento (instalación
-      limpia) y unirlos.
-- [ ] Aplicar la HA de 3 servers (rama `feat/ssd-ha`: `cluster-init` en
-      cluster0 y unión de los otros dos).
+- [x] Aplicar la HA de 3 servers (2026-12-12): `cluster-init` en cluster0 y
+      unión de cluster1/2 como servers. Requiere 2379/2380 en UFW.
+- [ ] Migrar cluster1 y cluster2 al SSD (instalación limpia o `rpi-clone`).
 - [ ] Sustituir el backup SQLite por snapshots de etcd (`k3s etcd-snapshot` +
       `--etcd-s3`).
 - [ ] Probar restauración desde snapshot de etcd.
 - [ ] Revisar el PoE HAT (ventilador) si hace ruido.
+
+## Clon con `rpi-clone` (cluster0)
+
+Se hizo también un clon del sistema antiguo con `rpi-clone` (`sudo rpi-clone
+sda -f -U`), que es la herramienta fiable para clonar el sistema **en marcha**
+a otro disco. Funciona, con dos detalles:
+
+- Deja **vacía la partición de boot** del destino (desmonta `/boot/firmware`
+  del origen durante el clonado). Hay que copiarla después:
+  `mount /dev/mmcblk0p1 /mnt/sdboot && mount /dev/sda1 /mnt/cb &&
+  rsync -aHX /mnt/sdboot/ /mnt/cb/` y ajustar el `root=PARTUUID` del
+  `cmdline.txt`.
+- Si el nodo tenía `k3s.service` enmascarado con un enlace a `/dev/null`, el
+  clon hereda el mask y al quitarlo se borra el unit: reinstalar k3s con el
+  instalador (los datos de `/var/lib/rancher/k3s` se conservan).
