@@ -221,15 +221,8 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   client.crt --key client.key`, endpoint `https://127.0.0.1:2379`). Si el
   `/var/lib/rancher/k3s/server/db/etcd` local del nodo quedó corrupto tras
   reinicios a mitad de join (panic de raft), borrarlo y dejar que reentre.
-- Ventilador del PoE HAT (Waveshare PoE HAT (B)): se ha movido del conector
-  de 5 V del HAT a **3V3 + GND** para que gire más lento y haga menos ruido.
-  Con ese montaje el jumper EN/P0 y el PCF8574 (`0x20`, bit P0; `0` = ON,
-  `1` = OFF) no controlan nada: el ventilador queda siempre encendido a 3,3 V.
-  Para volver al control por temperatura hay que reconectarlo al conector de
-  5 V del HAT, poner el jumper en `P0` y habilitar I²C
-  (`dtparam=i2c_arm=on`); el demo de Waveshare enciende a 43 °C con 2 °C de
-  histéresis. Si no arranca en frío a 3,3 V, subir a ~4 V con un diodo en
-  serie o cambiar a un Noctua; no volver a 5 V directos.
+- Los PoE HAT (Waveshare PoE HAT (B)) **no llevan ventilador**; no hay control
+  por I²C ni jumper de ventilador que configurar.
 
 - Observatorio (`kubernetes/apps/observatory`): el Ingress usa PathPrefix
   `/live` sobre el host del portfolio; si se cambia el prefijo hay que

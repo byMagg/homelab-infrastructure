@@ -114,8 +114,8 @@ Dentro de la misma figura hay dos vistas:
 El PoE es real: cada nodo lleva un Waveshare PoE HAT (B) y un switch PoE
 separado entrega datos y corriente por el mismo cable Ethernet. No hay SAI: un
 corte de luz apaga el cluster, que vuelve solo al arrancar; el backup diario
-protege los datos. Los ventiladores de los HAT van a 3,3 V para reducir ruido
-(el de la torre es de 120 mm); ver la nota de hardware en `AGENTS.md`.
+protege los datos. Los HAT no llevan ventilador; el de la torre del dibujo es
+de 120 mm (ilustrativo).
 
 La foto se sirve como el resto de estáticos, pero al ser binaria
 `configMapGenerator` la mete en `binaryData`. La imagen debe ser pequeña (unos

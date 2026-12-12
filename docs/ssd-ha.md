@@ -127,7 +127,6 @@ Probado: parar k3s en el nodo con la VIP mueve `.99` y `.100` juntas.
 - [x] Drill: snapshot validado y reinicio de cluster0 sin perder el API.
 - [ ] Drill de **restauración** real de etcd (`--cluster-reset`) en una ventana.
 - [ ] HA de AdGuard (decisión: config compartida + 2 réplicas o storage RWX).
-- [ ] Revisar el PoE HAT (ventilador) si hace ruido.
 
 ## Backup de PVCs y drills
 
