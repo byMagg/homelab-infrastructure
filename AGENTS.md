@@ -194,6 +194,12 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `config.txt` sube el límite USB (no había bajo voltaje: `throttled=0x0`).
   El initramfs va con `MODULES=dep` y sin módulos USB, pero en este kernel
   `uas`, `usb-storage`, `sd_mod` y `xhci` son `=y`.
+- PVC `local-path`: no están en el snapshot de etcd. El rol `pvc_backup`
+  (Fase 7b, en todos los nodos) hace un **tar semanal** de
+  `/var/lib/rancher/k3s/storage` (domingo 04:00) y lo sube a R2 en
+  `<folder>/pvc/<host>/` (21 días). Acepta `tar` rc=1 porque Prometheus escribe
+  el WAL durante la copia. Tamaños: ~12 MB en cluster0 (AdGuard+Grafana) y
+  ~700 MB en cluster1 (Prometheus).
 - `rpi-eeprom-config` y `BOOT_ORDER`: el firmware **solo escribe la EEPROM si
   cambia la versión del bootloader**; una actualización de solo-config con la
   misma versión se consume (`recovery.bin` desaparece) y se ignora. Además su

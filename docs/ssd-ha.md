@@ -113,10 +113,27 @@ recuperar, vuelve a cluster0.
 - [x] Aplicar la HA de 3 servers (2026-12-12): `cluster-init` en cluster0 y
       unión de cluster1/2 como servers. Requiere 2379/2380 en UFW.
 - [x] Migrar cluster1 y cluster2 al SSD (2026-12-12, instalación limpia).
-- [x] Sustituir el backup SQLite por snapshots de etcd (2026-12-12):
-      `k3s etcd-snapshot save` + tar + rclone a R2.
-- [ ] Probar restauración desde snapshot de etcd (cluster-reset).
+- [x] Backup de etcd (2026-12-12): `k3s etcd-snapshot save` + tar + rclone a R2.
+- [x] VIP del API (keepalived) y kubeconfig por la VIP.
+- [x] Métricas de etcd (`etcd-expose-metrics` :2381) y alertas.
+- [x] PDBs de adguard, grafana, prometheus, alertmanager y argocd-server.
+- [x] Backup semanal de PVC local-path a R2 (fase 7b).
+- [x] Drill: snapshot validado y reinicio de cluster0 sin perder el API.
+- [ ] Drill de **restauración** real de etcd (`--cluster-reset`) en una ventana.
+- [ ] HA de AdGuard (decisión: config compartida + 2 réplicas o storage RWX).
 - [ ] Revisar el PoE HAT (ventilador) si hace ruido.
+
+## Backup de PVCs y drills
+
+- **PVCs**: rol `pvc_backup` en los tres nodos; tar semanal (domingo 04:00) a
+  `/var/backups/k3s-pvc` y R2 en `<folder>/pvc/<host>/` (21 días). cluster0
+  ~12 MB (AdGuard+Grafana), cluster1 ~700 MB (Prometheus), cluster2 sin PVCs.
+- **Snapshot de etcd**: validado con `etcdctl snapshot status` (revisión 65912,
+  4057 claves, 14 MB).
+- **VIP**: parar k3s en cluster0 mueve la VIP a cluster1 en ~6 s y el API sigue
+  por `192.168.1.99`; al recuperar vuelve a cluster0.
+- **Caos**: reinicio completo de cluster0 → vuelve en 115 s, 3 nodos `Ready`,
+  12 apps `Synced` y VIP de vuelta en cluster0.
 
 ## Forzar `BOOT_ORDER` cuando el firmware lo ignora (cluster2)
 
