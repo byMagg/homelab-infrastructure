@@ -14,11 +14,10 @@ k3s_version: v1.37.2+k3s1
 # el primario inicializa etcd y los demás se unen con `server:`.
 
 # --- Sistema en SSD --------------------------------------------------------
-# Mientras la raíz viva en la SD se mantienen las mitigaciones de desgaste
-# (journald en RAM, coredumps desactivados). Al montar la raíz en el SSD se
-# pone a true y el rol common deja la configuración normal de journald y
-# coredumps. No cambiar antes de que `/` esté realmente en el SSD.
-homelab_root_on_ssd: true
+# Se declara por nodo en hosts.yml (`homelab_root_on_ssd: true` cuando su raíz
+# vive en el SSD). Por defecto false: journald en RAM y coredumps off, que es
+# lo correcto mientras la raíz esté en la SD.
+homelab_root_on_ssd: false
 
 # Rangos internos de Kubernetes
 cluster_cidr: 10.42.0.0/16
