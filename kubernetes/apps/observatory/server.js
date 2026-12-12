@@ -41,6 +41,13 @@ for (const file of ['index.html', 'styles.css', 'app.js']) {
     console.error(`No se pudo leer ${file}: ${err.message}`);
   }
 }
+// La foto del mini rack es opcional: si el fichero no está en el ConfigMap,
+// el observatorio simplemente no muestra la figura (sin imagen rota).
+for (const file of ['mini-rack.webp', 'mini-rack.jpg']) {
+  try {
+    STATIC.set(`/${file}`, fs.readFileSync(path.join(PUBLIC_DIR, file)));
+  } catch { /* opcional */ }
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -48,6 +55,9 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.json': 'application/json; charset=utf-8',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
 };
 
 function num(value) {

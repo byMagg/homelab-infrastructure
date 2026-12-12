@@ -38,7 +38,7 @@ spec:
                     values: ["light"]
       containers:
         - name: radar
-          image: ghcr.io/skyhook-io/radar:1.22.1
+          image: ghcr.io/skyhook-io/radar:1.22.2
           args:
             - --port=9280
             - --listen-address=0.0.0.0

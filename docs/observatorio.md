@@ -63,13 +63,15 @@ kubernetes/apps/observatory/
 └── web/
     ├── index.html
     ├── styles.css
-    └── app.js
+    ├── app.js
+    └── mini-rack.jpg       # foto real del montaje (incluida)
 ```
 
-`configMapGenerator` mete `server.js` y los tres ficheros web en un ConfigMap
-con hash. El Deployment referencia el nombre sin hash y Kustomize lo reescribe;
-cuando cambia cualquier fichero, cambia el nombre y el pod se recrea solo. No
-hace falta reiniciar nada a mano.
+`configMapGenerator` mete `server.js`, los tres ficheros web y la foto en un
+ConfigMap con hash. El Deployment referencia el nombre sin hash y Kustomize lo
+reescribe; cuando cambia cualquier fichero, cambia el nombre y el pod se recrea
+solo. No hace falta reiniciar nada a mano. La foto va en `binaryData` porque es
+binaria; el ConfigMap completo debe quedar por debajo de 1 MiB.
 
 ## Capas que se muestran
 
@@ -89,6 +91,38 @@ pulsar cualquier nodo se abre un cajón con su explicación y datos en vivo. En
 pantallas de hasta 980 px el mismo SVG se recoloca en vertical (`viewBox`
 420x720, cluster con los tres nodos en fila) para que el recorrido no saque
 piezas fuera de pantalla; no hay scroll lateral ni marcado duplicado.
+
+## El mini rack, explicado como un centro de datos
+
+El hero incluye una franja `#centro-de-datos` que traduce la metáfora: un centro
+de datos tiene armario, servidores, switch, SAI, refrigeración y copias; aquí
+todo cabe en un mini rack acrílico GeeekPi de cuatro capas. La ficha de
+equivalencias compara pieza a pieza y el detalle técnico explica el montaje real.
+
+Dentro de la misma figura hay dos vistas:
+
+- **Esquema:** SVG isométrico con la torre, las tres Raspberry, el HAT PoE, el
+  ventilador de 120 mm, el switch PoE, el router e Internet. Cada pieza es un
+  botón (`data-node`): las tres Raspberry abren el cajón de su nodo con datos en
+  vivo; el switch, el router y la alimentación PoE tienen cajón propio. El
+  ventilador es decorativo; las piezas interactivas reutilizan los cajones que
+  ya existen y no exponen métricas nuevas.
+- **Foto real:** `web/mini-rack.jpg`, la torre tal y como está montada, con el
+  switch PoE y los cables. En móvil se abre por defecto porque se lee mejor; el
+  esquema queda a un toque. La foto abre a tamaño completo.
+
+El PoE es real: cada nodo lleva un Waveshare PoE HAT (B) y un switch PoE
+separado entrega datos y corriente por el mismo cable Ethernet. No hay SAI: un
+corte de luz apaga el cluster, que vuelve solo al arrancar; el backup diario
+protege los datos. Los ventiladores de los HAT van a 3,3 V para reducir ruido
+(el de la torre es de 120 mm); ver la nota de hardware en `AGENTS.md`.
+
+La foto se sirve como el resto de estáticos, pero al ser binaria
+`configMapGenerator` la mete en `binaryData`. La imagen debe ser pequeña (unos
+cientos de KB): el ConfigMap completo no puede pasar de 1 MiB. Conviene revisar
+que no lleve EXIF con ubicación. `server.js` la detecta al arrancar y
+`setupPhoto()` comprueba con un `HEAD` que existe antes de enseñar la pestaña;
+si falta, la figura se queda en el esquema sin imagen rota.
 
 ## Explicaciones, idiomas y enlaces directos
 
@@ -175,6 +209,7 @@ Ningún endpoint acepta PromQL: las consultas están en una lista cerrada en
 curl -s http://observatory.homelab.home.arpa/healthz
 curl -s http://observatory.homelab.home.arpa/api/status | jq .summary
 curl -s 'http://observatory.homelab.home.arpa/api/dashboards?range=1h' | jq '.charts.cluster.cpu | length'
+curl -sI http://observatory.homelab.home.arpa/live/mini-rack.jpg | head -3
 curl -s -o /dev/null -w '%{http_code}\n' 'http://dbarroso.dev/live/?tab=web&range=6h'
 
 # La ruta /live tiene que ganar a / del portfolio

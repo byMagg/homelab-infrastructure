@@ -18,3 +18,6 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      # El ConfigMap incluye la foto del mini rack (~420 KB) y con client-side
+      # apply supera el límite de 256 KiB de la anotación last-applied.
+      - ServerSideApply=true
