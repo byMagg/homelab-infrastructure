@@ -42,17 +42,17 @@ Para HTTPS dentro de la LAN sigue pendiente una CA interna. Ver
 | Tema | Decisión | Motivo |
 |---|---|---|
 | SO | Raspberry Pi OS Lite 64-bit (Trixie) | Soporte oficial del hardware |
-| Kubernetes | k3s `v1.37.2+k3s1` | Certificado, ligero, ARM64, SQLite |
+| Kubernetes | k3s `v1.37.2+k3s1` | Certificado, ligero, ARM64, etcd (HA) |
 | CNI / red | flannel + kube-proxy (default de k3s) | Menos piezas; Cilium se probará en una fase posterior |
 | Entrada | Traefik (default de k3s) | `ingress-nginx` está EOL y no hace falta añadir nada |
 | LoadBalancer | ServiceLB (default de k3s) | Usa las IPs de los nodos; kube-vip llegará más adelante |
 | GitOps | Argo CD 3.6.1 | Patrón estándar; se adopta en la Fase 2 |
 | Secretos | Sealed Secrets `v0.41.2` (SOPS+age como alternativa) | Cifrados en Git; sin secretos en claro |
-| Storage | local-path (default de k3s) | Sin SSD; evita el peso de Longhorn |
+| Storage | local-path sobre SSD USB | Raíz y PV en SSD; sin Longhorn |
 | Observabilidad | Prometheus + Grafana propios | Sin Helm; manifiestos en `kubernetes/apps/observability` |
-| Backup | SQLite (`state.db`) local + R2 con rclone | RPO 24 h; sin etcd, `etcd-snapshot` no aplica |
+| Backup | Snapshots de etcd + R2 con rclone | RPO 24 h |
 | Aprovisionamiento | Ansible (Terraform descartado por ahora) | No hay API de hardware; ver ADR-001 |
-| HA control-plane | No (fase futura con kube-vip) | El nodo de 2 GB no debe ser CP |
+| HA control-plane | Sí: 3 servers con etcd (2026-12-12) | Tolera 1 nodo caído |
 
 ## Particularidades de Raspberry Pi OS
 
@@ -96,9 +96,9 @@ Para HTTPS dentro de la LAN sigue pendiente una CA interna. Ver
       2026-11-25)*
 - [ ] **Fase 6b — Hardening del build**: multi-arch, Trivy, SBOM y Cosign.
       *(el tag lo actualiza Argo CD Image Updater en el cluster)*
-- [x] **Fase 7 — Backup y DR**: copias consistentes de SQLite + token, retención
-      local y réplica a R2, restauración probada. *(completada 2026-11-22;
-      los PVC de las apps quedan para la fase 7b)*
+- [x] **Fase 7 — Backup y DR**: copias del datastore + token, retención local y
+      réplica a R2, restauración probada. *(2026-11-22; desde 2026-12-12 son
+      snapshots de etcd en vez de SQLite)*
 - [ ] **Fase 8 — Hardening y upgrades**: kube-bench, Kyverno, drill de upgrade.
 - [ ] **Fase 9 — Extras**: Tailscale, SLOs, documentación y posts.
 - [x] **Extra — Observatorio público**: `dbarroso.dev/live`, explicaciones en
@@ -123,7 +123,7 @@ docs/          Arquitectura, ADRs, runbooks, postmortems
 | [`docs/ansible-guia.md`](docs/ansible-guia.md) | Empezar con Ansible: modelo mental, mapa del repo y comandos seguros |
 | [`docs/despliegue.md`](docs/despliegue.md) | Cómo se automatiza el despliegue (Ansible + Argo CD) y qué queda manual |
 | [`docs/actualizaciones.md`](docs/actualizaciones.md) | Qué se actualiza solo, cuándo, y procedimiento de upgrade de k3s |
-| [`docs/fase-7.md`](docs/fase-7.md) | Backup y recuperación: SQLite, R2, restauración y drill |
+| [`docs/fase-7.md`](docs/fase-7.md) | Backup y recuperación con SQLite (histórico; ahora snapshots de etcd) |
 | [`docs/ssd-ha.md`](docs/ssd-ha.md) | Sistema en SSD y HA con 3 servers: adaptadores USB-SATA, migración y runbook (preparado, sin aplicar) |
 | [`docs/observatorio.md`](docs/observatorio.md) | Observatorio público: capas, API, seguridad y despliegue |
 | [`docs/radar.md`](docs/radar.md) | Radar: UI de Kubernetes de solo lectura y su MCP |
@@ -197,13 +197,13 @@ Las fases están documentadas en `docs/fase-0.md` … `docs/fase-7.md`.
 - Reconstrucción 2026-11-17: cluster0 y cluster2 reflasheados, Fase 0/1
   reaplicadas, cluster1 reincorporado con el token nuevo y Argo CD + apps
   resincronizadas.
-- Fase 7 completada: `cluster0` usa **SQLite/kine**, así que no hay
-  `etcd-snapshot`. Un timer systemd crea cada día una copia consistente de
-  `state.db` + token + `tls/cred/manifests` en `/var/backups/k3s` (4 copias) y
-  la replica a R2 (`homelab/k3s`, 14 días) con rclone; las credenciales viven
-  en el SealedSecret `kube-system/r2-backup`. Restauración probada el 2026-11-22
-  (18 s de caída, marcador posterior eliminado) con
-  `k3s-datastore-restore`. Ver `docs/fase-7.md`.
+- Fase 7 completada y **actualizada a etcd** (2026-12-12): el rol `backup` hace
+  `k3s etcd-snapshot save`, lo empaqueta con token y `/etc/rancher/k3s` +
+  `tls/cred/manifests` en `/var/backups/k3s` (4 copias) y lo sube a R2
+  (`homelab/k3s`, 14 días) con rclone; credenciales en el SealedSecret
+  `kube-system/r2-backup`. Restauración con `k3s-datastore-restore`
+  (`--cluster-reset`). El procedimiento SQLite anterior está en
+  `docs/fase-7.md` como histórico.
 - Siguiente: métricas de AdGuard (fase 5), monitor externo, hardening del build
   del portfolio (fase 6b), PVCs de las apps (fase 7b), TLS interno (fase 4) y
   hardening/upgrades (fase 8).
@@ -230,7 +230,7 @@ ansible-playbook ansible/playbooks/phase0.yml --tags pi
 # Fase 1
 ansible-playbook ansible/playbooks/phase1.yml
 
-# Fase 7 — backups del datastore SQLite
+# Fase 7 — backups del datastore (etcd)
 ansible-playbook ansible/playbooks/phase7.yml
 
 # Verificación

@@ -48,7 +48,7 @@ playbook  →  hosts: k3s_cluster  →  roles: [common, pi]
 | `ansible/roles/pi/tasks/main.yml` | 95 | Cuando toque | cgroups, swap, watchdog, EEPROM |
 | `ansible/roles/verify/tasks/main.yml` | 132 | Cuando toque | Asserts de Fase 0 |
 | `ansible/roles/common/tasks/main.yml` | 265 | Por partes | Paquetes, SSH, UFW, fail2ban, journald |
-| `ansible/roles/backup/tasks/main.yml` | 81 | Cuando toque | Timer y scripts de backup SQLite |
+| `ansible/roles/backup/tasks/main.yml` | 81 | Cuando toque | Timer y scripts de backup (snapshots de etcd) |
 | `ansible/roles/*/templates/*.j2` | 3-119 | Cuando toque | Config con `{{ variables }}` |
 | `ansible/roles/*/handlers/main.yml` | 4-20 | Cuando toque | Reinicios condicionados |
 | `ansible/collections/` | miles | **Nunca** | Módulos de terceros (en `.gitignore`) |
@@ -118,12 +118,14 @@ Orden obligatorio de la Fase 0: `base,sd,sysctl,unattended` →
 ## Cómo leer un rol (ejemplo: `k3s`)
 
 1. Mira el `playbook` que lo llama: `phase1.yml`, `hosts: k3s_cluster`.
-2. Abre `roles/k3s/tasks/main.yml` de arriba abajo. Son 79 líneas y van en
-   orden: descargar el instalador, instalarlo como **server** solo en
-   `k3s_server`, esperar la API, leer el token, instalarlo como **agent** solo
-   en `k3s_agents`, y aplicar etiquetas/taints.
-3. Los `when:` son la única lógica: `when: inventory_hostname in
-   groups['k3s_server']` significa "solo en cluster0".
+2. Abre `roles/k3s/tasks/main.yml` de arriba abajo. El **primario**
+   (`k3s_primary`, cluster0) escribe `config.yaml` con `cluster-init: true` y
+   arranca etcd; después lee su token y el resto de servers (`k3s_server`) se
+   une con `server:` y ese token. Si un nodo era agente, se desinstala y se
+   reinstala como server conservando el `storage/` de local-path. Al final se
+   aplican etiquetas y taints desde el primario.
+3. Los `when:` son la única lógica: `when: inventory_hostname ==
+   groups['k3s_primary'][0]` significa "solo en cluster0".
 
 ## Comandos seguros (no cambian nada)
 

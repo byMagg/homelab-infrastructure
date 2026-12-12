@@ -62,15 +62,15 @@ Si aplica algo, hay que reiniciar. No hay timer para esto.
 
 Restricciones del cluster que mandan en el procedimiento:
 
-- **Un solo server** (`cluster0`) con datastore **SQLite/kine**, sin HA. Su
-  reinicio deja la API y el DNS (AdGuard vía ServiceLB, `externalTrafficPolicy:
-  Local`) caídos **~1 minuto**.
-- **No drenes `cluster0`**: AdGuard tiene `nodeSelector` a ese nodo y sus dos
-  PVC, igual que los de Prometheus y Grafana, son `local-path`. Si lo drenas,
-  esos pods no pueden reprogramarse, AdGuard se queda sin endpoints y el DNS
-  de toda la casa cae.
-- Los agentes (`cluster1`, `cluster2`) sí se pueden drenar: el portfolio tiene
-  3 réplicas y `maxUnavailable: 1`.
+- **Tres servers** (`cluster0`, `cluster1`, `cluster2`) con **etcd embebido**
+  (HA, quórum 2 de 3) y raíz en SSD. Sube **un server cada vez** y espera a que
+  vuelva `Ready` antes del siguiente; nunca pares dos a la vez.
+- **No drenes un server con PVC `local-path`**: AdGuard (cluster0) y sus PVC, y
+  los de Grafana y Prometheus, no pueden reprogramarse en otro nodo; AdGuard
+  dejaría el DNS de la casa sin endpoints. En un upgrade de server no hace
+  falta drenar: se para y arranca k3s.
+- El portfolio tiene 3 réplicas y `maxUnavailable: 1`, así que sus pods se
+  reparten entre los nodos.
 - Kubernetes admite un kubelet hasta 3 minor por detrás del API server, pero
   **sube un minor por vez** (1.37 → 1.38 → 1.39), no de golpe.
 - El rol `k3s` **no actualiza**: el instalador usa `creates:
@@ -230,9 +230,9 @@ sudo /usr/local/sbin/k3s-datastore-restore \
 `db.pre-restore-<fecha>` y arranca k3s al final. No borres esa copia hasta
 validar el cluster.
 
-En los agentes: drenar, instalar la versión antigua con el mismo comando de
-2.4, `uncordon`. Después devuelve `k3s_version` en `group_vars` a la versión
-que quedó instalada.
+En los servers: para k3s, instala la versión antigua con el mismo comando de
+2.4 y arranca (sin drenar). Espera a que vuelva `Ready` antes del siguiente.
+Después devuelve `k3s_version` en `group_vars` a la versión que quedó instalada.
 
 ## 3. Aplicaciones: Argo CD
 

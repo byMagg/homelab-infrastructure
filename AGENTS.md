@@ -73,8 +73,9 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `memory`), no `/proc/cgroups`. El fix vive en `cmdline.txt`.
 - Swap/zram debe seguir desactivado (`Mechanism=none` en `rpi-swap`); kubelet
   no arranca con swap.
-- journald es volátil: los logs no sobreviven al reinicio. No busques causas en
-  logs anteriores a un reboot.
+- journald es **persistente** en los nodos con raíz en SSD (500 MB,
+  `homelab_root_on_ssd: true`). En un nodo con raíz en SD el rol `common` lo
+  deja en RAM y los logs no sobreviven al reinicio.
 - `.local` depende de avahi. Si el proceso aparece como `cluster0-N.local`, hay
   conflicto de nombre: revisa `/etc/avahi/hosts` en todos los nodos por
   entradas estáticas que reclamen la misma IP.
@@ -116,8 +117,8 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `/var/lib/node-exporter/textfile` y node-exporter lo expone con el textfile
   collector. Prometheus no recarga solo: reinicia el pod o haz POST a
   `/-/reload` tras tocar reglas o config.
-- k3s no separa el plano de control: el proceso `k3s` sirve `apiserver_*`,
-  `scheduler_*` y `kine_*` en el `/metrics` del kubelet (`10250`), así que el
+- k3s no separa el plano de control: el proceso `k3s` sirve `apiserver_*` y
+  `scheduler_*` en el `/metrics` del kubelet (`10250`), así que el
   job `kubelet` ya los trae. Traefik también sirve `/metrics` en el puerto
   `9100` del pod por defecto en el chart de k3s. No añadas un scrape a `6443`
   ni un `HelmChartConfig` para esto.
@@ -256,7 +257,7 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   admin cambiada a mano y no versionada; acceso anónimo de solo lectura). Cada
   dashboard es **una clave** del ConfigMap `grafana-dashboard-homelab`: el
   proveedor `file` lee el directorio montado y no hace falta reiniciar Grafana.
-  El job `kubelet` ya trae `apiserver_*`, `scheduler_*` y `kine_*`; el job
+  El job `kubelet` ya trae `apiserver_*` y `scheduler_*`; el job
   `traefik` scrapea el puerto 9100 de Traefik. Alertmanager
   (`alertmanager.homelab.home.arpa`) evalúa 7 reglas y notifica a **ntfy.sh**
   con el receiver `ntfy`: el topic es un `SealedSecret` (`ntfy-topic`) montado
@@ -279,11 +280,11 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   (decisión): no tiene regla pública en el `Ingress` ni public hostname, y su
   UI no tiene autenticación.
   Sin cert-manager: el TLS público lo termina Cloudflare. Ver `docs/fase-6.md`.
-- Fase 7 completada: backup SQLite diario en `/var/backups/k3s` (4 copias) y
+- Fase 7 (histórica): backup SQLite diario en `/var/backups/k3s` (4 copias) y
   réplica en R2 (`homelab/k3s`, 14 días) con credenciales en el SealedSecret
   `kube-system/r2-backup`. Restauración probada el 2026-11-22 (18 s de caída)
-  con `k3s-datastore-restore` y modo `--new-host`. Los PVC de AdGuard no entran
-  en `state.db` (fase 7b). Ver `docs/fase-7.md`.
+  con `k3s-datastore-restore` y modo `--new-host`. Sustituida por los snapshots
+  de etcd (ver arriba); los PVC de AdGuard nunca entraron en el datastore.
 - Almacenamiento en SSD y HA: **los tres nodos arrancan del SSD desde el
   2026-12-12** (instalación limpia con imagen oficial; cluster0 con un clon
   `rpi-clone` posterior), `homelab_root_on_ssd: true` en los tres y journald
