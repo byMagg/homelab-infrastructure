@@ -92,9 +92,14 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
 - AdGuard Home escucha la UI en el puerto **80** del pod (se eligió en el
   asistente). Probes, `containerPort` y Service deben apuntar a 80; si apuntan
   a 3000 el pod nunca queda `Ready` y el DNS se queda sin endpoints.
-- AdGuard está fijado a cluster0 (`nodeSelector`) porque el Service usa
-  `externalTrafficPolicy: Local`: si el pod cae en cluster1, ServiceLB no
-  anuncia `192.168.1.100:53`. Sus dos PVC son `local-path` de cluster0.
+- AdGuard corre como **StatefulSet de 3 réplicas** (una por nodo, PVC `conf` y
+  `work` por pod, sembrados desde el SealedSecret `adguard-config`). La Service
+  `adguard-dns` lleva `externalIPs: [192.168.1.100]` (VIP de keepalived) con
+  `externalTrafficPolicy: Local`: el nodo que tiene la VIP siempre tiene un
+  AdGuard local. `adguardhome-sync` replica la config de `adguard-0` (origen) a
+  1/2 cada 10 min, y la UI (`adguard-web`, Ingress) apunta a `adguard-0` para
+  que los cambios se repliquen; las estadísticas son por instancia. Al montarlo
+  se reseteó la contraseña de admin (no está en Git).
 - El rol `pi` ya aplica el fix de cgroups y desactiva swap/zram (antes se
   hacía a mano). Sigue siendo obligatorio reiniciar tras la Fase 0.
 - Al reconstruir cluster0 (server), el agente de cluster1 conserva token y CA
