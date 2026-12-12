@@ -193,6 +193,22 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `config.txt` sube el límite USB (no había bajo voltaje: `throttled=0x0`).
   El initramfs va con `MODULES=dep` y sin módulos USB, pero en este kernel
   `uas`, `usb-storage`, `sd_mod` y `xhci` son `=y`.
+- `rpi-eeprom-config` y `BOOT_ORDER`: el firmware **solo escribe la EEPROM si
+  cambia la versión del bootloader**; una actualización de solo-config con la
+  misma versión se consume (`recovery.bin` desaparece) y se ignora. Además su
+  salida va **rellena de bytes NUL** hasta un tamaño fijo: un `echo >>` deja el
+  `BOOT_ORDER` detrás de los NUL y no se aplica. Para forzar: filtrar con
+  `rpi-eeprom-config | tr -d '\000' | sed '/^$/d'`, añadir `BOOT_ORDER`, construir
+  la imagen con `rpi-eeprom-config --config conf --out img -t <epoch>` y aplicar
+  con `RPI_EEPROM_ALLOW_DOWNGRADE=1 rpi-eeprom-update -d -f img` (permite bajar
+  la versión con timestamp nuevo). Pasó en cluster2.
+- Reinstalar un server deja su **miembro huérfano en etcd**: el nodo nuevo falla
+  con `duplicate node name found`. Quitarlo con `etcd-client`
+  (`apt install etcd-client`) y los certs de
+  `/var/lib/rancher/k3s/server/tls/etcd/` (`--cacert server-ca.crt --cert
+  client.crt --key client.key`, endpoint `https://127.0.0.1:2379`). Si el
+  `/var/lib/rancher/k3s/server/db/etcd` local del nodo quedó corrupto tras
+  reinicios a mitad de join (panic de raft), borrarlo y dejar que reentre.
 - Ventilador del PoE HAT (Waveshare PoE HAT (B)): se ha movido del conector
   de 5 V del HAT a **3V3 + GND** para que gire más lento y haga menos ruido.
   Con ese montaje el jumper EN/P0 y el PCF8574 (`0x20`, bit P0; `0` = ON,
@@ -268,15 +284,13 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `kube-system/r2-backup`. Restauración probada el 2026-11-22 (18 s de caída)
   con `k3s-datastore-restore` y modo `--new-host`. Los PVC de AdGuard no entran
   en `state.db` (fase 7b). Ver `docs/fase-7.md`.
-- Almacenamiento en SSD y HA: **cluster0 migrado al SSD el 2026-12-12** con
-  instalación limpia (imagen oficial), Fase 0 reaplicada, k3s reinstalado y
-  datastore restaurado desde el backup; journald ya persistente
-  (`homelab_root_on_ssd: true`). La SD sigue puesta como reserva de arranque.
-  **HA aplicada el 2026-12-12**: los tres nodos son `control-plane,etcd` con
-  etcd embebido (cluster0 migró el SQLite con `cluster-init` y cluster1/2 se
-  reinstalaron como servers). El backup SQLite de la Fase 7 queda **obsoleto**
-  hasta pasarlo a snapshots de etcd. cluster1 y cluster2 siguen en SD. Ver
-  `docs/ssd-ha.md`.
+- Almacenamiento en SSD y HA: **los tres nodos arrancan del SSD desde el
+  2026-12-12** (instalación limpia con imagen oficial; cluster0 con un clon
+  `rpi-clone` posterior), `homelab_root_on_ssd: true` en los tres y journald
+  persistente. **HA aplicada**: los tres son `control-plane,etcd` con etcd
+  embebido; cluster0 migró el SQLite con `cluster-init` y cluster1/2 se
+  reinstalaron como servers. Backup con snapshots de etcd. Las SD siguen
+  puestas como reserva de arranque (`BOOT_ORDER=0xf14`). Ver `docs/ssd-ha.md`.
 - Observatorio público: `kubernetes/apps/observatory` sirve
   `dbarroso.dev/live` (Ingress PathPrefix `/live`, gana a `/` del portfolio) y
   `observatory.homelab.home.arpa`. BFF Node sin dependencias; consulta

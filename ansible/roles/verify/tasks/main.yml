@@ -73,7 +73,7 @@
   register: verify_backup_timer
   changed_when: false
   failed_when: false
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
   tags: [verify]
 
 - name: Verificar que el timer está activo
@@ -81,7 +81,7 @@
     that:
       - verify_backup_timer.stdout == 'active'
     fail_msg: k3s-backup.timer no está activo; aplica ansible/playbooks/phase7.yml
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
   tags: [verify]
 
 - name: Buscar backups locales recientes
@@ -90,7 +90,7 @@
     patterns: "k3s-state-*.tar.gz"
     age: "-12h"
   register: verify_backups
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
   tags: [verify]
 
 - name: Verificar que hay un backup de las últimas 12 h
@@ -98,7 +98,7 @@
     that:
       - verify_backups.matched | int > 0
     fail_msg: No hay ningún backup de k3s de las últimas 12 h
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
   tags: [verify]
 
 - name: Comprobar si existe el Secret de R2
@@ -114,7 +114,7 @@
   register: verify_backup_r2_secret
   changed_when: false
   failed_when: false
-  when: inventory_hostname in groups['k3s_server']
+  when: inventory_hostname == groups['k3s_primary'][0]
   tags: [verify]
 
 - name: Mostrar resumen
@@ -128,5 +128,5 @@
       - "throttled: {{ verify_throttled.stdout }}"
       - "backup_timer: {{ verify_backup_timer.stdout | default('no aplica') }}"
       - "backups_12h: {{ verify_backups.matched | default('no aplica') }}"
-      - "r2_configurado: {{ 'no aplica' if inventory_hostname not in groups['k3s_server'] else ((verify_backup_r2_secret.rc | default(1)) == 0) }}"
+      - "r2_configurado: {{ 'no aplica' if inventory_hostname != groups['k3s_primary'][0] else ((verify_backup_r2_secret.rc | default(1)) == 0) }}"
   tags: [verify]

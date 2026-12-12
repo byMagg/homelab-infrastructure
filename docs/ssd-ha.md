@@ -1,13 +1,13 @@
 # Sistema en SSD y alta disponibilidad
 
-Estado (2026-12-12): **cluster0 arranca del SSD** y la **HA con 3 servers
-(etcd embebido) está aplicada**. cluster1 y cluster2 siguen en la SD. El backup
-SQLite de la Fase 7 queda obsoleto hasta pasarlo a snapshots de etcd.
+Estado (2026-12-12): **los tres nodos arrancan del SSD** y la **HA con 3
+servers (etcd embebido) está aplicada**. journald persistente en los tres y
+backup con snapshots de etcd a R2. Las SD siguen puestas como reserva de
+arranque (`BOOT_ORDER=0xf14`).
 
-Nota: el SSD de cluster0 acabó con el **sistema antiguo clonado con
-`rpi-clone`** (se probó antes la instalación limpia y también arrancó; el clon
-se hizo después a petición). `rpi-clone` deja vacía la partición de boot porque
-desmonta `/boot/firmware` del origen: hay que copiarla a mano después.
+cluster0 conserva el **sistema antiguo clonado con `rpi-clone`**; cluster1 y
+cluster2 se reinstalaron con la imagen oficial. En cluster2 hizo falta forzar la
+EEPROM (ver más abajo).
 
 ## Objetivo
 
@@ -93,11 +93,35 @@ control viejo (evita un estado desfasado con el mismo token/CA).
 
 - [x] Aplicar la HA de 3 servers (2026-12-12): `cluster-init` en cluster0 y
       unión de cluster1/2 como servers. Requiere 2379/2380 en UFW.
-- [ ] Migrar cluster1 y cluster2 al SSD (instalación limpia o `rpi-clone`).
+- [x] Migrar cluster1 y cluster2 al SSD (2026-12-12, instalación limpia).
 - [x] Sustituir el backup SQLite por snapshots de etcd (2026-12-12):
       `k3s etcd-snapshot save` + tar + rclone a R2.
 - [ ] Probar restauración desde snapshot de etcd (cluster-reset).
 - [ ] Revisar el PoE HAT (ventilador) si hace ruido.
+
+## Forzar `BOOT_ORDER` cuando el firmware lo ignora (cluster2)
+
+En cluster2, `rpi-eeprom-config --apply` consumía `recovery.bin` sin escribir la
+config: el firmware solo reescribe la EEPROM cuando **cambia la versión** del
+bootloader. Además, la salida de `rpi-eeprom-config` va **rellena de NUL**, así
+que un `echo >>` deja el `BOOT_ORDER` detrás de los NUL y no se aplica. Lo que
+funcionó:
+
+```bash
+# config limpia (sin NUL ni líneas vacías) + BOOT_ORDER
+rpi-eeprom-config | tr -d '\000' | sed '/^$/d' > /root/eeprom.conf
+echo 'BOOT_ORDER=0xf14' >> /root/eeprom.conf
+# imagen del bootloader (misma versión) con la config y timestamp nuevo
+rpi-eeprom-config --config /root/eeprom.conf --out /tmp/e.bin -t "$(date +%s)" \
+  /lib/firmware/raspberrypi/bootloader-2711/default/pieeprom-2026-11-17.bin
+# forzar (permite downgrade de versión)
+RPI_EEPROM_ALLOW_DOWNGRADE=1 rpi-eeprom-update -d -f /tmp/e.bin
+# reiniciar con la SD fuera para que el firmware lea el recovery.bin del SSD
+```
+
+Si el nodo no está en el cluster por un miembro de etcd huérfano
+(`duplicate node name`), se quita con `etcdctl member remove` y, si su
+`server/db/etcd` local quedó corrupto, se borra y deja que reentre.
 
 ## Clon con `rpi-clone` (cluster0)
 

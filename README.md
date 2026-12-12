@@ -207,10 +207,10 @@ Las fases están documentadas en `docs/fase-0.md` … `docs/fase-7.md`.
 - Siguiente: métricas de AdGuard (fase 5), monitor externo, hardening del build
   del portfolio (fase 6b), PVCs de las apps (fase 7b), TLS interno (fase 4) y
   hardening/upgrades (fase 8).
-- Almacenamiento en SSD y **HA con 3 servers**: cluster0 arranca del SSD desde
-  el 2026-12-12 y los tres nodos son `control-plane,etcd` con etcd embebido.
-  cluster1 y cluster2 siguen en SD. El backup SQLite queda pendiente de pasar a
-  snapshots de etcd. Ver `docs/ssd-ha.md`.
+- Almacenamiento en SSD y **HA con 3 servers**: los tres nodos arrancan del SSD
+  desde el 2026-12-12 y son `control-plane,etcd` con etcd embebido (journald
+  persistente y backup con snapshots de etcd a R2). Las SD siguen puestas como
+  reserva de arranque. Ver `docs/ssd-ha.md`.
 
 ## Ejecución
 
