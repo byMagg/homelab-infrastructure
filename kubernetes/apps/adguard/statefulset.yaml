@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: adguard
+  namespace: adguard
+  labels:
+    app.kubernetes.io/name: adguard
+spec:
+  serviceName: adguard
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adguard
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: adguard
+    spec:
+      # Una réplica por nodo: con externalTrafficPolicy Local, el nodo que
+      # tenga la VIP .100 siempre tiene un AdGuard local que responde.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: adguard
+      initContainers:
+        # Siembra AdGuardHome.yaml desde el Secret en el PVC de cada réplica.
+        - name: seed-config
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - 'if [ ! -s /opt/adguardhome/conf/AdGuardHome.yaml ]; then cp /seed/AdGuardHome.yaml /opt/adguardhome/conf/AdGuardHome.yaml; fi'
+          volumeMounts:
+            - name: conf
+              mountPath: /opt/adguardhome/conf
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+      containers:
+        - name: adguard
+          image: adguard/adguardhome:v1.0.2
+          ports:
+            - name: dns-udp
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+            - name: web
+              containerPort: 80
+          volumeMounts:
+            - name: work
+              mountPath: /opt/adguardhome/work
+            - name: conf
+              mountPath: /opt/adguardhome/conf
+          readinessProbe:
+            httpGet:
+              path: /
+              port: web
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: web
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: seed
+          secret:
+            secretName: adguard-config
+  volumeClaimTemplates:
+    - metadata:
+        name: conf
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 128Mi
+    - metadata:
+        name: work
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 1Gi

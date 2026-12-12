@@ -1,3 +1,21 @@
+# DNS estable para los pods del StatefulSet (adguard-0.adguard, etc.), que usa
+# adguardhome-sync como origen/réplicas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard
+  namespace: adguard
+  labels:
+    app.kubernetes.io/name: adguard
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: adguard
+  ports:
+    - name: web
+      port: 80
+      targetPort: web
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -10,9 +28,9 @@ spec:
   # Conserva la IP de origen: sin esto kube-proxy hace SNAT y AdGuard ve
   # todas las consultas como 10.42.0.1 (sin estadísticas por cliente).
   externalTrafficPolicy: Local
-  # VIP de DNS (keepalived). La comparte con el API: si el nodo cae, se mueve.
+  # VIP de DNS (keepalived). Con 3 réplicas, cualquier nodo tiene un pod local.
   externalIPs:
-    - "{{ adguard_dns_vip }}"
+    - "192.168.1.100"
   selector:
     app.kubernetes.io/name: adguard
   ports:
@@ -25,6 +43,8 @@ spec:
       targetPort: dns-tcp
       protocol: TCP
 ---
+# La UI (Ingress) apunta siempre al origen (adguard-0) para que los cambios se
+# hagan en la instancia que adguardhome-sync replica.
 apiVersion: v1
 kind: Service
 metadata:
@@ -34,7 +54,7 @@ metadata:
     app.kubernetes.io/name: adguard
 spec:
   selector:
-    app.kubernetes.io/name: adguard
+    statefulset.kubernetes.io/pod-name: adguard-0
   ports:
     - name: http
       port: 80

@@ -1,0 +1,40 @@
+# Replica la configuración de adguard-0 (origen) a adguard-1 y adguard-2 cada
+# 10 minutos. La config y las credenciales van en el SealedSecret
+# adguard-sync-config. Las estadísticas no se sincronizan (AdGuard no lo
+# soporta); la config sí, así que las tres instancias no divergen.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguard-sync
+  namespace: adguard
+  labels:
+    app.kubernetes.io/name: adguard-sync
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adguard-sync
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: adguard-sync
+    spec:
+      containers:
+        - name: sync
+          image: ghcr.io/bakito/adguardhome-sync:v0.10.2
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: config
+          secret:
+            secretName: adguard-sync-config
