@@ -77,3 +77,44 @@ data:
             annotations:
               summary: "Alertmanager caído"
               description: "Prometheus no puede entregar alertas a Alertmanager."
+
+      - name: homelab-etcd
+        rules:
+          - alert: EtcdNoLeader
+            expr: max(etcd_server_has_leader) == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "etcd sin líder"
+              description: "Ningún miembro de etcd reporta líder; el plano de control está en riesgo."
+
+          - alert: EtcdMemberWithoutLeader
+            expr: etcd_server_has_leader == 0
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "etcd sin líder en {{ $labels.node }}"
+              description: "El miembro de etcd de {{ $labels.node }} no tiene líder desde hace 5 minutos."
+
+          - alert: EtcdSlowWalFsync
+            expr: |
+              histogram_quantile(0.99,
+                sum by (le, node) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m]))
+              ) > 0.5
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "etcd con fsync lento en {{ $labels.node }}"
+              description: "El p99 de fsync del WAL supera 0,5 s; revisa el disco del nodo."
+
+          - alert: EtcdLeaderFlapping
+            expr: increase(etcd_server_leader_changes_seen_total[1h]) > 3
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "etcd cambia de líder en {{ $labels.node }}"
+              description: "Más de 3 cambios de líder en la última hora; revisa red o carga."

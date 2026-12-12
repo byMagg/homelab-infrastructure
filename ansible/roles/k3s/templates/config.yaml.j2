@@ -9,6 +9,8 @@ server: "https://{{ hostvars[groups['k3s_primary'][0]].ansible_host }}:{{ k3s_ap
 token-file: /etc/rancher/k3s/join-token
 {% endif %}
 node-ip: "{{ k3s_node_ip }}"
+# Expone las métricas del etcd embebido en el /metrics del kubelet.
+etcd-expose-metrics: true
 tls-san:
 {% for host in groups['k3s_cluster'] %}
   - "{{ hostvars[host].ansible_host }}"

@@ -249,6 +249,8 @@
     - { port: "9100", cidr: "{{ service_cidr }}" }
     - { port: "10250", cidr: "{{ cluster_cidr }}" }
     - { port: "10250", cidr: "{{ service_cidr }}" }
+    - { port: "2381", cidr: "{{ cluster_cidr }}" }
+    - { port: "2381", cidr: "{{ service_cidr }}" }
   tags: [firewall]
 
 - name: Activar UFW
