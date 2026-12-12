@@ -56,7 +56,7 @@ const I18N = {
     'dc.map.monitorHome': 'Prometheus + avisos por ntfy',
     'dc.honest': 'Lo que no hay: SAI, discos redundantes ni sala refrigerada. Lo que sí: tres nodos que se reparten el trabajo, copia diaria y un sistema que avisa si algo se sale de lo normal.',
     'dc.tech': 'k3s v1.37.2 sobre Raspberry Pi 4 (4/4/2 GB) con la raíz en un SSD USB de 120 GB por nodo (tres Kingston SV300 en la capa superior de la torre, conectados por USB). Cada nodo lleva un Waveshare PoE HAT (B): datos y corriente por un solo cable Ethernet. Un switch PoE separado alimenta los tres; el router sigue siendo la puerta a Internet y no hay puertos abiertos.',
-    'dc.fig.note': 'esquema interactivo · foto real',
+    'dc.fig.note': 'esquema interactivo y foto real',
     'dc.fig.caption': 'Mini rack GeeekPi de 4 capas: una Raspberry por capa (la torre admite cuatro), un HAT PoE encima de cada una, tres SSD USB en la capa superior y un ventilador de 120 mm en el lateral.',
     'dc.tabs.aria': 'Vista del mini rack: esquema o foto real',
     'dc.tab.diagram': 'Esquema',
@@ -105,8 +105,8 @@ const I18N = {
     'layer.data.schedule': 'horario',
     'layer.data.r2': 'copia fuera',
     'layer.data.retention': 'retención',
-    'layer.data.simple': 'Cada noche, a las 03:15, se guarda una copia de la memoria del cluster y se sube a Cloudflare R2. Si la tarjeta SD de la Raspberry se estropea, se puede volver a montar todo.',
-    'layer.data.tech': 'k3s usa SQLite/kine, así que no hay etcd. Un timer systemd copia state.db con la API .backup de SQLite, más token, tls, cred y manifests; 4 copias locales y 14 días en R2 con rclone.',
+    'layer.data.simple': 'Cada noche, a las 03:15, se guarda un snapshot de etcd y se sube a Cloudflare R2. Si un SSD falla, se puede volver a montar todo.',
+    'layer.data.tech': 'Los tres servidores comparten etcd embebido. Un timer systemd lanza k3s etcd-snapshot save y empaqueta el snapshot con el token y /etc/rancher/k3s; 14 días en R2 con rclone. Los PVC de local-path se copian aparte los domingos.',
     'layer.cluster.title': 'Los tres ordenadores',
     'layer.cluster.simple': 'Kubernetes reparte las aplicaciones entre las tres Raspberry. Si una se pone al 100 % o se reinicia, las copias de las apps pueden seguir atendiendo desde las otras.',
     'layer.cluster.tech': 'k3s v1.37.2 con tres servers y etcd embebido (HA, quórum 2 de 3). cluster2 (2 GB) lleva la etiqueta homelab.io/role=light y no tiene taint: el observatorio corre con tres réplicas, una por nodo, y el portfolio se reparte entre los tres.',
@@ -268,7 +268,7 @@ const I18N = {
     'faq.q6': '¿Por qué Raspberry Pi y no un servidor?',
     'faq.a6': 'Consumen muy poco, son baratas y obligan a pensar en límites reales de CPU, memoria y almacenamiento. Para aprender, es un laboratorio excelente.',
     'faq.q7': '¿Qué pasa si se estropea una Raspberry?',
-    'faq.a7': 'Kubernetes reprograma los pods en las otras. Las aplicaciones con varias réplicas siguen atendiendo. Los datos de la tarjeta SD se recuperan del backup diario.',
+    'faq.a7': 'Kubernetes reprograma los pods en las otras. Las aplicaciones con varias réplicas siguen atendiendo. Los datos del SSD se recuperan del backup diario.',
     'faq.q8': '¿Puedo ver los paneles internos?',
     'faq.a8': 'Grafana y Argo CD están detrás de Cloudflare Access y no son públicos. Aquí tienes una versión curada de las métricas y del estado, pensada para explicar cómo funciona todo.',
     'faq.q9': '¿Se muestran datos sensibles?',
@@ -326,7 +326,7 @@ const I18N = {
     'dc.map.monitorHome': 'Prometheus + ntfy alerts',
     'dc.honest': 'What is missing: a UPS, redundant disks and a cooled room. What is there: three nodes sharing the work, a daily backup and a system that warns when something drifts.',
     'dc.tech': 'k3s v1.37.2 on Raspberry Pi 4 (4/4/2 GB) booting from a 120 GB USB SSD per node (three Kingston SV300s on the tower top layer, USB-connected). Each node carries a Waveshare PoE HAT (B): data and power over a single Ethernet cable. A separate PoE switch feeds all three; the router remains the internet gateway and no ports are open.',
-    'dc.fig.note': 'interactive diagram · real photo',
+    'dc.fig.note': 'interactive diagram and real photo',
     'dc.fig.caption': 'GeeekPi 4-layer mini rack: one Raspberry per layer (the tower fits four), a PoE HAT on each one, three USB SSDs on the top layer and a 120 mm fan on the side.',
     'dc.tabs.aria': 'Mini rack view: diagram or real photo',
     'dc.tab.diagram': 'Diagram',
@@ -375,8 +375,8 @@ const I18N = {
     'layer.data.schedule': 'schedule',
     'layer.data.r2': 'off-site copy',
     'layer.data.retention': 'retention',
-    'layer.data.simple': 'Every night at 03:15 a copy of the cluster memory is saved and uploaded to Cloudflare R2. If a Raspberry SD card dies, everything can be rebuilt.',
-    'layer.data.tech': 'k3s uses SQLite/kine, so there is no etcd. A systemd timer copies state.db with SQLite .backup, plus token, tls, cred and manifests; 4 local copies and 14 days in R2 with rclone.',
+    'layer.data.simple': 'Every night at 03:15 an etcd snapshot is saved and uploaded to Cloudflare R2. If an SSD dies, everything can be rebuilt.',
+    'layer.data.tech': 'All three servers share embedded etcd. A systemd timer runs k3s etcd-snapshot save and bundles the snapshot with the token and /etc/rancher/k3s; 14 days in R2 with rclone. local-path PVCs are copied separately on Sundays.',
     'layer.cluster.title': 'The three computers',
     'layer.cluster.simple': 'Kubernetes spreads apps across the three Raspberry Pis. If one hits 100 % or reboots, app copies can keep answering from the others.',
     'layer.cluster.tech': 'k3s v1.37.2 with three servers and embedded etcd (HA, quorum 2 of 3). cluster2 (2 GB) is labelled homelab.io/role=light and carries no taint: the observatory runs three replicas, one per node, and the portfolio spreads across all three.',
@@ -538,7 +538,7 @@ const I18N = {
     'faq.q6': 'Why Raspberry Pi and not a server?',
     'faq.a6': 'They use very little power, are cheap and force you to think about real CPU, memory and storage limits. For learning, it is an excellent lab.',
     'faq.q7': 'What happens if a Raspberry Pi dies?',
-    'faq.a7': 'Kubernetes reschedules pods on the others. Apps with several replicas keep serving. Data on the SD card is recovered from the daily backup.',
+    'faq.a7': 'Kubernetes reschedules pods on the others. Apps with several replicas keep serving. SSD data is recovered from the daily backup.',
     'faq.q8': 'Can I see the internal panels?',
     'faq.a8': 'Grafana and Argo CD sit behind Cloudflare Access and are not public. Here you get a curated version of the metrics and status, designed to explain how everything works.',
     'faq.q9': 'Is any sensitive data shown?',
@@ -645,7 +645,7 @@ const WORKLOAD_INFO = {
     tech: { es: 'CoreDNS con el plugin kubernetes; resuelve servicios dentro del cluster.', en: 'CoreDNS with the kubernetes plugin; resolves services inside the cluster.' },
   },
   'local-path-provisioner': {
-    simple: { es: 'Crea los discos de los pods usando la tarjeta SD del nodo donde caen.', en: 'Creates pod disks using the SD card of the node where they land.' },
+    simple: { es: 'Crea los discos de los pods en el SSD del nodo donde caen.', en: 'Creates pod disks on the SSD of the node where they land.' },
     tech: { es: 'local-path-provisioner de k3s; sin replicación: los datos quedan atados a ese nodo.', en: 'k3s local-path-provisioner; no replication: data stays bound to that node.' },
   },
   'argocd-repo-server': {
@@ -730,30 +730,30 @@ const NODE_INFO = {
     kind: 'drawer.network',
     title: { es: 'Switch PoE', en: 'PoE switch' },
     simple: { es: 'Lleva dos cosas por el mismo cable: la red y la corriente. Así las tres Raspberry se alimentan sin regleta ni fuentes sueltas.', en: 'It carries two things over the same cable: network and power. That is how the three Raspberry Pis run without a power strip or separate supplies.' },
-    tech: { es: 'Switch PoE separado del router; cada nodo lleva un Waveshare PoE HAT (B). El enlace es Ethernet y los ventiladores de los HAT van a 3,3 V para que no molesten. Sin SAI: un corte de luz apaga el cluster.', en: 'A PoE switch separate from the router; each node carries a Waveshare PoE HAT (B). The link is Ethernet and the HAT fans run at 3.3 V to keep them quiet. No UPS: a power cut stops the cluster.' },
+    tech: { es: 'Switch PoE separado del router; cada nodo lleva un Waveshare PoE HAT (B), que no tiene ventilador. El enlace es Ethernet. Sin SAI: un corte de luz apaga el cluster.', en: 'A PoE switch separate from the router; each node carries a Waveshare PoE HAT (B), which has no fan. The link is Ethernet. No UPS: a power cut stops the cluster.' },
   },
   power: {
     kind: 'drawer.power',
     title: { es: 'Alimentación PoE', en: 'PoE power' },
     simple: { es: 'No hay regleta ni SAI: la electricidad viaja por el cable de red. Si se va la luz, el cluster se apaga y vuelve solo al arrancar; los datos están en la copia diaria.', en: 'There is no power strip or UPS: electricity travels over the network cable. If the power goes out, the cluster stops and comes back on its own; the data is in the daily backup.' },
-    tech: { es: 'Power over Ethernet con un Waveshare PoE HAT (B) en cada nodo. El ventilador de la torre es de 120 mm y los de los HAT van a 3,3 V para reducir ruido. Sin respaldo de batería.', en: 'Power over Ethernet with a Waveshare PoE HAT (B) on each node. The tower fan is 120 mm and the HAT fans run at 3.3 V to reduce noise. No battery backup.' },
+    tech: { es: 'Power over Ethernet con un Waveshare PoE HAT (B) en cada nodo (sin ventilador). El ventilador de la torre es de 120 mm. Sin respaldo de batería.', en: 'Power over Ethernet with a Waveshare PoE HAT (B) on each node (no fan). The tower fan is 120 mm. No battery backup.' },
   },
   cluster: {
     kind: 'drawer.compute',
     title: { es: 'Cluster k3s', en: 'k3s cluster' },
     simple: { es: 'Las tres Raspberry Pi que ejecutan las aplicaciones. Kubernetes decide dónde va cada copia y las mantiene vivas.', en: 'The three Raspberry Pis that run the applications. Kubernetes decides where each copy goes and keeps them alive.' },
-    tech: { es: 'k3s v1.37.2: cluster0 (control-plane), cluster1 y cluster2 (workers). cluster2 es un nodo de 2 GB para cargas ligeras; el observatorio mantiene una réplica en cada nodo.', en: 'k3s v1.37.2: cluster0 (control-plane), cluster1 and cluster2 (workers). cluster2 is a 2 GB node for light workloads; the observatory keeps one replica on each node.' },
+    tech: { es: 'k3s v1.37.2 con tres servers y etcd embebido (HA, quórum 2 de 3). cluster2 es un nodo de 2 GB para cargas ligeras; el observatorio mantiene una réplica en cada nodo.', en: 'k3s v1.37.2 with three servers and embedded etcd (HA, quorum 2 of 3). cluster2 is a 2 GB node for light workloads; the observatory keeps one replica on each node.' },
   },
   node: {
     kind: 'drawer.compute',
     title: { es: 'Raspberry Pi', en: 'Raspberry Pi' },
-    simple: { es: 'Una de las tres Raspberry. Tiene su propia CPU, memoria y tarjeta SD, y comparte el trabajo con las otras.', en: 'One of the three Raspberry Pis. It has its own CPU, memory and SD card, and shares work with the others.' },
+    simple: { es: 'Una de las tres Raspberry. Tiene su propia CPU, memoria y SSD, y comparte el trabajo con las otras.', en: 'One of the three Raspberry Pis. It has its own CPU, memory and SSD, and shares work with the others.' },
     tech: { es: 'Raspberry Pi 4, Raspberry Pi OS Lite (Trixie), kernel 6.18.60. kubelet y node-exporter exponen sus métricas.', en: 'Raspberry Pi 4, Raspberry Pi OS Lite (Trixie), kernel 6.18.60. kubelet and node-exporter expose its metrics.' },
   },
   r2: {
     kind: 'drawer.storage',
     title: { es: 'Cloudflare R2', en: 'Cloudflare R2' },
-    simple: { es: 'Una copia de seguridad fuera de casa, por si la tarjeta SD de la Raspberry deja de funcionar.', en: 'An off-site backup, in case a Raspberry SD card stops working.' },
+    simple: { es: 'Una copia de seguridad fuera de casa, por si un SSD deja de funcionar.', en: 'An off-site backup, in case an SSD stops working.' },
     tech: { es: 'Bucket privado, 14 días de retención y subida diaria con rclone a las 03:15 desde cluster0.', en: 'Private bucket, 14 days retention and a daily rclone upload at 03:15 from cluster0.' },
   },
   obs: {
@@ -1332,7 +1332,7 @@ function renderTopology(data) {
   setTone('topo-obs', obs.targetsUp == null ? 'warn' : obs.targetsUp === obs.targetsTotal && summary.alerts === 0 ? 'ok' : 'warn');
 
   setText('topo-edge-sub', `tunnel ${edge.tunnelReady || 0}/${edge.tunnelTotal || 0}`);
-  setText('topo-cluster-sub', `${summary.nodesReady || 0}/${summary.nodesTotal || 0} ready`);
+  setText('topo-cluster-sub', `${summary.nodesReady || 0}/${summary.nodesTotal || 0} ready · etcd`);
   setText('topo-pods-sub', `${summary.podsRunning ?? '--'}/${summary.podsTotal ?? '--'} pods`);
   setText('topo-workloads-sub', `${(data.workloads || []).length} apps`);
   setText('topo-r2-sub', backup.lastSuccess ? `backup ${fmtDuration(backup.ageSeconds)}` : 'backup off');
@@ -2069,38 +2069,14 @@ function setupNav() {
 }
 
 // La foto real del mini rack es opcional: si el fichero no está en el
-// ConfigMap, la pestaña desaparece y se queda el esquema.
-function setRackView(view) {
-  const isPhoto = view === 'photo';
-  document.querySelectorAll('.dc-tab').forEach((btn) => {
-    const active = btn.dataset.dcView === view;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
-  });
-  const diagram = $('dc-view-diagram');
-  const photo = $('dc-view-photo');
-  const capDiagram = $('dc-caption-diagram');
-  const capPhoto = $('dc-caption-photo');
-  if (diagram) diagram.hidden = isPhoto;
-  if (photo) photo.hidden = !isPhoto;
-  if (capDiagram) capDiagram.hidden = isPhoto;
-  if (capPhoto) capPhoto.hidden = !isPhoto;
-}
-
+// ConfigMap, se oculta su columna y se queda solo el esquema.
 function setupPhoto() {
   const img = $('dc-photo-img');
-  const tab = document.querySelector('.dc-tab[data-dc-view="photo"]');
-  if (!img || !tab) return;
+  const pane = $('dc-pane-photo');
+  if (!img || !pane) return;
   fetch(img.getAttribute('src'), { method: 'HEAD' })
-    .then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      // En móvil la foto se lee mejor que el esquema: se abre por defecto.
-      if (window.matchMedia('(max-width: 760px)').matches) setRackView('photo');
-    })
-    .catch(() => {
-      tab.hidden = true;
-      setRackView('diagram');
-    });
+    .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); })
+    .catch(() => { pane.hidden = true; });
 }
 
 function init() {
@@ -2127,10 +2103,6 @@ function init() {
   if (toggle) toggle.addEventListener('click', () => {
     state.showInternals = !state.showInternals;
     renderWorkloadGrid();
-  });
-
-  document.querySelectorAll('.dc-tab').forEach((btn) => {
-    btn.addEventListener('click', () => setRackView(btn.dataset.dcView));
   });
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
