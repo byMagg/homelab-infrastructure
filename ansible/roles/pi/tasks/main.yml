@@ -84,7 +84,7 @@
 - name: Aplicar actualización de EEPROM si está disponible
   ansible.builtin.command:
     cmd: rpi-eeprom-update -a
-  when: "'UPDATE AVAILABLE' in pi_eeprom.stdout"
+  when: "'update available' in pi_eeprom.stdout | lower"
   register: pi_eeprom_apply
   changed_when: pi_eeprom_apply.rc == 0
   tags: [pi]

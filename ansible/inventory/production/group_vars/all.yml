@@ -18,7 +18,7 @@ k3s_version: v1.37.2+k3s1
 # (journald en RAM, coredumps desactivados). Al montar la raíz en el SSD se
 # pone a true y el rol common deja la configuración normal de journald y
 # coredumps. No cambiar antes de que `/` esté realmente en el SSD.
-homelab_root_on_ssd: false
+homelab_root_on_ssd: true
 
 # Rangos internos de Kubernetes
 cluster_cidr: 10.42.0.0/16

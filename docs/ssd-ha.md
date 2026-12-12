@@ -1,7 +1,8 @@
 # Sistema en SSD y alta disponibilidad
 
-Estado: **preparado, sin aplicar**. Vive en la rama `feat/ssd-ha` hasta que
-haya adaptador USB-SATA bueno y se pueda migrar en una ventana.
+Estado (2026-12-12): **cluster0 migrado al SSD** con una instalación limpia y
+el cluster restaurado. cluster1 y cluster2 siguen en la SD; la HA con 3 servers
+está preparada pero sin aplicar.
 
 ## Objetivo
 
@@ -13,100 +14,83 @@ haya adaptador USB-SATA bueno y se pueda migrar en una ventana.
 ## Hardware: lo que se ha verificado
 
 Los tres SSD son **Kingston SV300S37A120G** (SandForce, 120 GB, usados). SMART
-sano en los tres: 0 bloques retirados, 0 reasignados, 0 errores no corregidos.
-Vida restante: 95 % (cluster0), 95 % (cluster1), 86 % (cluster2, ~9 años de
-horas encendido).
+sano: 0 bloques retirados, 0 reasignados, 0 errores no corregidos. Vida
+restante: 95 % (cluster0), 95 % (cluster1), 86 % (cluster2, ~9 años).
 
 | Adaptador | ID USB | Resultado en Pi 4 |
 |---|---|---|
-| Caja JMicron (la original) | `152d:0583` | Arranque USB **falla**; lecturas grandes acaban colgando el controlador USB |
-| Cable JMicron (el segundo) | `152d:0583` | Igual, y además lecturas a 15 MB/s con errores |
-| ASMedia (recomendado) | `174c:…` | Es el chip que funciona en Pi 4 (UGREEN ASM225CM/ASM1153E, StarTech, Sabrent) |
+| Caja JMicron | `152d:0583` | Arranque USB falla; lecturas grandes cuelgan el controlador |
+| Cable JMicron | `152d:0583` | Igual, y lecturas a 15 MB/s con errores |
+| UGREEN / Realtek | `0bda:9201` | **Funciona**: UAS, 324 MB/s, SMART OK, arranque USB correcto |
 
-Conclusiones prácticas:
+Conclusiones:
 
-- **No comprar adaptadores JMicron** para el Pi 4: ni arrancan ni soportan bien
-  UAS/TRIM. Con `smartctl` sin `-d sat` incluso tumban el controlador.
-- El fallo de arranque no dependía de la configuración del clon: el firmware
-  carga el kernel del SSD, pero el kernel no llega a ver el disco
-  (`Last mount time` del ext4 no avanzaba).
-- `smartctl` **siempre** con `-d sat`. Para recuperar el controlador USB tras
-  un cuelgue: rebind de `0000:01:00.0` (ver `AGENTS.md`).
+- **No comprar JMicron** para el Pi 4. El UGREEN con Realtek RTL9201 funciona;
+  ASMedia (`174c:…`) es la otra apuesta segura.
+- `smartctl` **siempre** con `-d sat`. Sin ese flag el controlador xHCI muere y
+  se recupera con unbind/bind de `0000:01:00.0`.
+- Con PoE, `usb_max_current_enable=1` en `config.txt` (el firmware no detecta
+  fuente de 3 A).
 
-## Arranque: dos opciones
+## Hallazgo clave: el clon no arranca, la imagen oficial sí
 
-**A. 100 % USB (preferida).** Con adaptador ASMedia:
-`BOOT_ORDER=0xf14` (USB primero, SD de reserva). El SSD tiene su propio
-`/boot/firmware`, `fstab` y `cmdline.txt` apuntando a sus PARTUUID.
+Clonar la SD al SSD con rsync (`scripts/clone-ssd.sh`) **no arranca por USB**:
+el firmware carga el kernel, pero el kernel nunca monta la raíz (el
+`Last mount time` del ext4 no avanza). Se probó con tres adaptadores, con y sin
+initramfs, y con `rootdelay`; siempre se queda colgado.
 
-**B. Híbrido (plan B si el arranque USB no fuese fiable).** El firmware arranca
-de la SD y la raíz vive en el SSD:
+Una **instalación limpia con la imagen oficial** (`raspios_lite_arm64`,
+Trixie) sobre el mismo SSD y el mismo adaptador **sí arranca**. Es decir, el
+problema estaba en el boot clonado, no en el hardware.
 
-- `/boot/firmware` en la SD (solo kernel, initramfs y config).
-- `cmdline.txt` de la SD: `root=PARTUUID=<ssd-root>`.
-- `fstab` del SSD: `/boot/firmware` → PARTUUID de la **SD**.
-- `BOOT_ORDER=0xf41` (SD primero). Nunca se cuelga por el USB.
-
-En ambos casos, `homelab_root_on_ssd: true` activa journald persistente y
-coredumps normales al aplicar `phase0.yml`.
-
-## Runbook (cuando llegue el adaptador)
+## Procedimiento que ha funcionado (cluster0)
 
 ```bash
-# 1. Comprobar chip y salud
-sudo lsusb | grep 174c          # debe ser ASMedia
-sudo smartctl -H -d sat /dev/sda
+# 1. Imagen oficial en el nodo (desde la SD)
+curl -fsSL -o /var/tmp/rpios.img.xz \
+  https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-11/2026-12-11-raspios-trixie-arm64-lite.img.xz
+sha256sum -c <(curl -fsSL ...img.xz.sha256)
 
-# 2. Clonar SD → SSD con scripts/clone-ssd.sh
-#    Particiona MBR (512M FAT + resto ext4), rsync -aHAXx y reapunta
-#    fstab/cmdline a los UUID nuevos. Para el híbrido, ver la sección
-#    "Arranque: dos opciones".
-sudo scripts/clone-ssd.sh
+# 2. Escribir en el SSD y expandir la raíz
+xz -dc /var/tmp/rpios.img.xz | dd of=/dev/sda bs=4M conv=fsync
+parted -s /dev/sda unit s resizepart 2 100%
+e2fsck -f -y /dev/sda2 && resize2fs /dev/sda2
 
-# 3. Arranque USB: BOOT_ORDER=0xf14 y reiniciar
-sudo rpi-eeprom-config --edit   # BOOT_ORDER=0xf14
+# 3. Configurar el primer arranque (montando sda1/sda2)
+#    - cmdline.txt: root=PARTUUID del SSD + rootdelay=10 cgroup_enable=memory
+#      cgroup_memory=1 (quitar el token "resize": ya expandimos a mano)
+#    - config.txt: dtparam=audio=off, gpu_mem=16, dtparam=watchdog=on,
+#      dtoverlay=disable-wifi, dtoverlay=disable-bt, usb_max_current_enable=1
+#    - hostname cluster0, /etc/hosts con los tres nodos
+#    - usuario ansible con la clave SSH actual y sudo NOPASSWD; ssh enabled
+#    - BOOT_ORDER=0xf14 (USB primero, SD de reserva)
 
-# 4. Verificar raíz y cluster
-findmnt -no SOURCE /            # /dev/sda2
-ansible-playbook ansible/playbooks/phase1.yml
+# 4. Arrancar del SSD y aplicar Fase 0
+ansible-playbook ansible/playbooks/phase0.yml --limit cluster0 --tags base,sd,sysctl,unattended
+ansible-playbook ansible/playbooks/phase0.yml --limit cluster0 --tags ssh,firewall,fail2ban
+ansible-playbook ansible/playbooks/phase0.yml --limit cluster0 --tags pi
 
-# 5. Quitar mitigaciones de SD
-#    homelab_root_on_ssd: true en group_vars/all.yml
-ansible-playbook ansible/playbooks/phase0.yml --tags base,sd
+# 5. Instalar k3s y restaurar el estado
+#    (backup + script + PVCs copiados desde la SD en /mnt/sd)
+curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.2+k3s1 \
+  INSTALL_K3S_EXEC="server --tls-san 192.168.1.100" sh -
+k3s-datastore-restore /var/backups/k3s/k3s-state-<fecha>.tar.gz --yes --new-host
+
+# 6. Quitar mitigaciones de SD
+#    homelab_root_on_ssd: true y phase0 --tags sd
 ```
 
-## Migración a 3 servers
-
-El inventario de la rama ya declara los tres nodos como `k3s_server`, con
-`k3s_primary` = cluster0. Al ejecutar `phase1.yml`:
-
-1. cluster0 escribe `/etc/rancher/k3s/config.yaml` con `cluster-init: true` y
-   reinicia: k3s **migra el SQLite a etcd** (único cambio de datastore
-   soportado).
-2. cluster1 y cluster2 reciben el token en `/etc/rancher/k3s/join-token`, se
-   desinstala el agente y se reinstalan como servers unidos al primario.
-
-### Antes de ejecutarlo
-
-- **Parar Argo CD** o poner las apps en pausa mientras se convierte el plano de
-  control.
-- **Copiar los PVC `local-path`** (AdGuard ×2 y Grafana en cluster0, Prometheus
-  en cluster1). El desinstalador del agente borra `/var/lib/rancher/k3s`; el rol
-  aparta `storage/` a `/var/backups/k3s/local-path-storage` y lo restaura, pero
-  conviene tener copia aparte.
-- Hacer un backup manual del datastore antes de empezar.
-
-### Después
-
-- **El backup de la Fase 7 deja de ser válido**: está hecho para SQLite. Con
-  etcd hay que pasar a `k3s etcd-snapshot` (con `--etcd-s3` para R2). Pendiente.
-- Revisar `cluster2`: 2 GB como votante de etcd va justo; no meterle cargas
-  pesadas.
-- El kubeconfig sigue apuntando a `192.168.1.100`; para HA de acceso haría
-  falta una VIP (kube-vip). Fuera de alcance por ahora.
+La SD se queda puesta como reserva de arranque, pero con `k3s.service` y
+`k3s-backup.*` enmascarados: si el SSD fallara, arranca un sistema sin plano de
+control viejo (evita un estado desfasado con el mismo token/CA).
 
 ## Pendiente
 
-- [ ] Sustituir el backup SQLite por snapshots de etcd + R2.
-- [ ] VIP para el API (opcional).
+- [ ] Migrar cluster1 y cluster2 con el mismo procedimiento (instalación
+      limpia) y unirlos.
+- [ ] Aplicar la HA de 3 servers (rama `feat/ssd-ha`: `cluster-init` en
+      cluster0 y unión de los otros dos).
+- [ ] Sustituir el backup SQLite por snapshots de etcd (`k3s etcd-snapshot` +
+      `--etcd-s3`).
 - [ ] Probar restauración desde snapshot de etcd.
+- [ ] Revisar el PoE HAT (ventilador) si hace ruido.

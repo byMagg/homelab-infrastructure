@@ -175,20 +175,20 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   archivo: sin él el snapshot no se puede descifrar. `rclone` 1.60.1 de Trixie
   necesita `--s3-no-head` con R2.
 - Almacenamiento USB/SSD: los adaptadores **JMicron (`152d:0583`) no sirven**
-  para arrancar el Pi 4 — el firmware carga el kernel del SSD pero el kernel no
-  llega a ver el disco — y las lecturas grandes acaban colgando el VL805
-  (`Host System Error`, `uas_eh_abort`). Usar **ASMedia** (`174c:…`; UGREEN
-  ASM225CM/ASM1153E, StarTech, Sabrent). `smartctl` **siempre** con `-d sat`:
+  en el Pi 4: las lecturas grandes cuelgan el VL805 (`Host System Error`,
+  `uas_eh_abort`) y el arranque USB falla. El **UGREEN con Realtek
+  (`0bda:9201`)** funciona (UAS, ~324 MB/s, SMART y arranque USB); ASMedia
+  (`174c:…`) es la otra opción segura. `smartctl` **siempre** con `-d sat`:
   sin ese flag el controlador xHCI muere. Si se cae, se recupera sin reiniciar:
   `echo 0000:01:00.0 > /sys/bus/pci/drivers/xhci_hcd/unbind` y luego `bind`.
-  Mientras el SSD no arranque, `BOOT_ORDER=0xf41` (SD primero) para que un
-  reinicio con el SSD puesto no se cuelgue; con arranque USB, `0xf14`.
+  **Un clon rsync de la SD no arranca por USB** (el kernel no monta la raíz);
+  una **instalación limpia con la imagen oficial sí** (ver `docs/ssd-ha.md`).
+  Con el SSD arrancando, `BOOT_ORDER=0xf14`; mientras no arranque, `0xf41`.
   Los tres SSD son **Kingston SV300** (SandForce, 120 GB, usados; vida 95/95/86 %).
   Con PoE el firmware no detecta fuente de 3 A: `usb_max_current_enable=1` en
   `config.txt` sube el límite USB (no había bajo voltaje: `throttled=0x0`).
   El initramfs va con `MODULES=dep` y sin módulos USB, pero en este kernel
-  `uas`, `usb-storage`, `sd_mod` y `xhci` son `=y`: no es causa de fallo de
-  raíz USB.
+  `uas`, `usb-storage`, `sd_mod` y `xhci` son `=y`.
 - Ventilador del PoE HAT (Waveshare PoE HAT (B)): se ha movido del conector
   de 5 V del HAT a **3V3 + GND** para que gire más lento y haga menos ruido.
   Con ese montaje el jumper EN/P0 y el PCF8574 (`0x20`, bit P0; `0` = ON,
@@ -264,11 +264,12 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `kube-system/r2-backup`. Restauración probada el 2026-11-22 (18 s de caída)
   con `k3s-datastore-restore` y modo `--new-host`. Los PVC de AdGuard no entran
   en `state.db` (fase 7b). Ver `docs/fase-7.md`.
-- Almacenamiento en SSD y HA con 3 servers: **preparado pero sin aplicar** en
-  la rama `feat/ssd-ha`: inventario con `k3s_primary`/3 servers, `cluster-init`
-  en cluster0, journald persistente condicionado a `homelab_root_on_ssd` y regla
-  udev de TRIM para ASMedia. Requiere un adaptador USB-SATA ASMedia. Ver
-  `docs/ssd-ha.md`.
+- Almacenamiento en SSD y HA: **cluster0 migrado al SSD el 2026-12-12** con
+  instalación limpia (imagen oficial), Fase 0 reaplicada, k3s reinstalado y
+  datastore restaurado desde el backup; journald ya persistente
+  (`homelab_root_on_ssd: true`). La SD sigue puesta como reserva de arranque,
+  con `k3s.service` enmascarado. cluster1 y cluster2 siguen en SD y la HA de 3
+  servers está preparada en la rama `feat/ssd-ha`. Ver `docs/ssd-ha.md`.
 - Observatorio público: `kubernetes/apps/observatory` sirve
   `dbarroso.dev/live` (Ingress PathPrefix `/live`, gana a `/` del portfolio) y
   `observatory.homelab.home.arpa`. BFF Node sin dependencias; consulta
