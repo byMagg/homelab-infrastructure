@@ -302,6 +302,12 @@ La cadencia la marca el cron del workflow, no un `schedule` de Renovate: así
 en lugar del workflow, añade `"schedule": ["before 8am on monday"]` al
 `renovate.json` para que no abra PRs a diario.
 
+Los límites de PRs están holgados a propósito porque el cron es semanal y el
+merge es manual: `prHourlyLimit: 0` (sin tope por hora) y
+`prConcurrentLimit: 10`. Con los valores por defecto (2/hora y 3 abiertos),
+cualquier tanda de actualizaciones aparece en el *Dependency Dashboard* como
+*rate-limited* y los PRs no llegan a abrirse.
+
 Con `GITHUB_TOKEN`, los PRs que abre Renovate **no disparan otros workflows**
 (es una restricción de GitHub para evitar recursión): el lint de Ansible no
 correría en el PR de `k3s_version`. Con PAT o con la GitHub App sí.

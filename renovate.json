@@ -5,8 +5,8 @@
   "labels": ["dependencies"],
   "automerge": false,
   "platformAutomerge": false,
-  "prConcurrentLimit": 3,
-  "prHourlyLimit": 2,
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 0,
   "ignorePaths": [
     "kubernetes/apps/portfolio/**",
     "kubernetes/apps/image-updater/**",
