@@ -89,24 +89,23 @@ La SD se queda puesta como reserva de arranque, pero con `k3s.service` y
 `k3s-backup.*` enmascarados: si el SSD fallara, arranca un sistema sin plano de
 control viejo (evita un estado desfasado con el mismo token/CA).
 
-## VIP del API (keepalived)
+## VIPs (keepalived)
 
-El API no se consume por la IP de cluster0 sino por una **VIP**:
+Dos VIPs en la misma instancia de keepalived (VRRP, `eth0`):
 
-- `kube_api_vip: 192.168.1.99`, rol `vip` (keepalived, VRRP, `eth0`).
-- cluster0 MASTER (prioridad 150), cluster1 120, cluster2 100; `weight -60`
-  si el health-check falla.
-- El health-check (`/usr/local/sbin/check-k3s-api`) llama a
-  `https://127.0.0.1:6443/healthz` con el **cert cliente de k3s**
-  (`server/tls/client-kube-apiserver.*`), porque `/healthz` devuelve 401 sin
-  auth. Si el API no responde, la VIP salta a otro nodo en ~6 s.
-- La VIP está en el `tls-san` de k3s; el kubeconfig apunta a
-  `https://192.168.1.99:6443`.
-- UFW permite VRRP (proto 112) desde la LAN.
-- **Reserva `192.168.1.99` fuera del DHCP** del router.
+- `kube_api_vip: 192.168.1.99` — API.
+- `adguard_dns_vip: 192.168.1.100` — DNS (AdGuard). La Service
+  `adguard-dns` la lleva como `externalIPs`; con `externalTrafficPolicy: Local`
+  solo responde en el nodo que tiene el pod.
+- cluster0 (nodo) se movió a **`192.168.1.90`** para liberar `.100`.
+  Prioridades: cluster0 150, cluster1 120, cluster2 100; `weight -60`.
+- Health-check: `/usr/local/sbin/check-k3s-api` (`/healthz` con el cert cliente
+  de k3s). Si el API falla, ambas VIPs se mueven (~6 s).
+- UFW permite VRRP (proto 112) desde la LAN. Reserva `.90`–`.102` fuera del
+  DHCP del router y usa `.99`/`.100` como VIPs.
+- El kubeconfig apunta a `https://192.168.1.99:6443`.
 
-Probado: parar k3s en cluster0 mueve la VIP a cluster1 y el API sigue; al
-recuperar, vuelve a cluster0.
+Probado: parar k3s en el nodo con la VIP mueve `.99` y `.100` juntas.
 
 ## Pendiente
 
