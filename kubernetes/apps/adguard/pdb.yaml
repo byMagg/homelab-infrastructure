@@ -1,0 +1,13 @@
+# minAvailable: 1 con una sola réplica protege el DNS del hogar: un drain o un
+# rollout no podrá evictar el pod sin aceptar un corte. Para mantenimiento hay
+# que escalar o asumir el bloqueo.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: adguard
+  namespace: adguard
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: adguard
