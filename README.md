@@ -8,9 +8,9 @@ seguridad y operación real sobre ARM64.
 
 | Nodo | IP | RAM | Rol | Almacenamiento |
 |---|---|---|---|---|
-| cluster0 | 192.168.1.100 | 4 GB | control-plane (k3s server) | SD |
-| cluster1 | 192.168.1.101 | 4 GB | worker | SD |
-| cluster2 | 192.168.1.102 | 2 GB | worker (cargas ligeras) | SD |
+| cluster0 | 192.168.1.90 | 4 GB | control-plane + etcd | SSD |
+| cluster1 | 192.168.1.91 | 4 GB | control-plane + etcd | SSD |
+| cluster2 | 192.168.1.92 | 2 GB | control-plane + etcd (cargas ligeras) | SSD |
 
 Red: `192.168.1.0/24`, gateway `192.168.1.1`.
 Acceso desde WSL2 por SSH y mDNS (`.local`); su IP actual es

@@ -97,11 +97,11 @@ Dos VIPs en la misma instancia de keepalived (VRRP, `eth0`):
 - `adguard_dns_vip: 192.168.1.100` — DNS (AdGuard). La Service
   `adguard-dns` la lleva como `externalIPs`; con `externalTrafficPolicy: Local`
   solo responde en el nodo que tiene el pod.
-- cluster0 (nodo) se movió a **`192.168.1.90`** para liberar `.100`.
+- Los nodos viven en **`.90`/`.91`/`.92`** (estáticos); `.100` quedó libre para la VIP de DNS.
   Prioridades: cluster0 150, cluster1 120, cluster2 100; `weight -60`.
 - Health-check: `/usr/local/sbin/check-k3s-api` (`/healthz` con el cert cliente
   de k3s). Si el API falla, ambas VIPs se mueven (~6 s).
-- UFW permite VRRP (proto 112) desde la LAN. Reserva `.90`–`.102` fuera del
+- UFW permite VRRP (proto 112) desde la LAN. Reserva `.90`–`.92` fuera del
   DHCP del router y usa `.99`/`.100` como VIPs.
 - El kubeconfig apunta a `https://192.168.1.99:6443`.
 
