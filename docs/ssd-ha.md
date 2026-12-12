@@ -89,6 +89,25 @@ La SD se queda puesta como reserva de arranque, pero con `k3s.service` y
 `k3s-backup.*` enmascarados: si el SSD fallara, arranca un sistema sin plano de
 control viejo (evita un estado desfasado con el mismo token/CA).
 
+## VIP del API (keepalived)
+
+El API no se consume por la IP de cluster0 sino por una **VIP**:
+
+- `kube_api_vip: 192.168.1.99`, rol `vip` (keepalived, VRRP, `eth0`).
+- cluster0 MASTER (prioridad 150), cluster1 120, cluster2 100; `weight -60`
+  si el health-check falla.
+- El health-check (`/usr/local/sbin/check-k3s-api`) llama a
+  `https://127.0.0.1:6443/healthz` con el **cert cliente de k3s**
+  (`server/tls/client-kube-apiserver.*`), porque `/healthz` devuelve 401 sin
+  auth. Si el API no responde, la VIP salta a otro nodo en ~6 s.
+- La VIP está en el `tls-san` de k3s; el kubeconfig apunta a
+  `https://192.168.1.99:6443`.
+- UFW permite VRRP (proto 112) desde la LAN.
+- **Reserva `192.168.1.99` fuera del DHCP** del router.
+
+Probado: parar k3s en cluster0 mueve la VIP a cluster1 y el API sigue; al
+recuperar, vuelve a cluster0.
+
 ## Pendiente
 
 - [x] Aplicar la HA de 3 servers (2026-12-12): `cluster-init` en cluster0 y

@@ -1,0 +1,41 @@
+---
+# VIP del API con keepalived (VRRP + health-check de k3s).
+# Todos los nodos corren la API en 6443; la VIP se mueve al que tenga prioridad
+# más alta y la API sana. Así kubectl/Argo/CI no dependen de cluster0.
+
+- name: Instalar keepalived
+  ansible.builtin.apt:
+    name: keepalived
+    state: present
+  tags: [vip]
+
+- name: Instalar el health-check de la API
+  ansible.builtin.template:
+    src: check-k3s-api.j2
+    dest: /usr/local/sbin/check-k3s-api
+    mode: "0755"
+  notify: Reiniciar keepalived
+  tags: [vip]
+
+- name: Permitir VRRP desde la LAN
+  community.general.ufw:
+    rule: allow
+    direction: in
+    proto: vrrp
+    from_ip: "{{ lan_cidr }}"
+  tags: [vip]
+
+- name: Configurar keepalived
+  ansible.builtin.template:
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+    mode: "0644"
+  notify: Reiniciar keepalived
+  tags: [vip]
+
+- name: Habilitar keepalived
+  ansible.builtin.systemd:
+    name: keepalived
+    enabled: true
+    state: started
+  tags: [vip]

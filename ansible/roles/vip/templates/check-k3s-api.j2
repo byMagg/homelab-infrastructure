@@ -1,0 +1,9 @@
+#!/bin/sh
+# Health-check de la API de k3s para keepalived. Usa el certificado cliente de
+# k3s (como el propio API server) para que /healthz incluya el estado de etcd.
+# Sale 0 si responde "ok".
+T=/var/lib/rancher/k3s/server/tls
+exec /usr/bin/curl -sk --max-time 2 \
+  --cert "$T/client-kube-apiserver.crt" \
+  --key "$T/client-kube-apiserver.key" \
+  https://127.0.0.1:{{ k3s_api_port }}/healthz | /bin/grep -q ok

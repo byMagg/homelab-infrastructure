@@ -120,6 +120,7 @@
   when:
     - inventory_hostname in groups['k3s_server']
     - inventory_hostname != groups['k3s_primary'][0]
+    - hostvars[groups['k3s_primary'][0]].k3s_token_raw is defined
 
 - name: Configurar los servidores secundarios
   ansible.builtin.template:

@@ -13,3 +13,4 @@ tls-san:
 {% for host in groups['k3s_cluster'] %}
   - "{{ hostvars[host].ansible_host }}"
 {% endfor %}
+  - "{{ kube_api_vip }}"
