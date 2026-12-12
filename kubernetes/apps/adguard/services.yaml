@@ -54,7 +54,7 @@ metadata:
     app.kubernetes.io/name: adguard
 spec:
   selector:
-    statefulset.kubernetes.io/pod-name: adguard-0
+    statefulset.kubernetes.io/pod-name: adguard-1
   ports:
     - name: http
       port: 80
