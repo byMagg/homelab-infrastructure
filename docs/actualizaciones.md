@@ -125,11 +125,11 @@ El instalador actualiza en sitio y reinicia el servicio. `INSTALL_K3S_EXEC`
 systemd pierde `--tls-san`:
 
 ```bash
-ssh ansible@192.168.1.100
+ssh ansible@192.168.1.90
 sudo -i
 curl -sfL https://get.k3s.io | \
   INSTALL_K3S_VERSION=v1.38.x+k3s1 \
-  INSTALL_K3S_EXEC="server --tls-san 192.168.1.100" sh -
+  INSTALL_K3S_EXEC="server --tls-san 192.168.1.99" sh -
 ```
 
 Espera a que vuelva (~1 min). Comprueba:
@@ -168,8 +168,8 @@ El token solo lo necesita el instalador para unirse al server; léelo de
 `cluster0` y pásalo en el entorno (no lo dejes en el historial):
 
 ```bash
-TOKEN=$(ssh ansible@192.168.1.100 'sudo cat /var/lib/rancher/k3s/server/node-token')
-ansible cluster1 -b -m shell -a "curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.38.x+k3s1 K3S_URL=https://192.168.1.100:6443 K3S_TOKEN=$TOKEN sh -"
+TOKEN=$(ssh ansible@192.168.1.90 'sudo cat /var/lib/rancher/k3s/server/node-token')
+ansible cluster1 -b -m shell -a "curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.38.x+k3s1 K3S_URL=https://192.168.1.99:6443 K3S_TOKEN=$TOKEN sh -"
 unset TOKEN
 ```
 
@@ -221,7 +221,7 @@ sudo systemctl stop k3s
 curl -sfL https://get.k3s.io | \
   INSTALL_K3S_VERSION=v1.37.2+k3s1 \
   INSTALL_K3S_SKIP_START=true \
-  INSTALL_K3S_EXEC="server --tls-san 192.168.1.100" sh -
+  INSTALL_K3S_EXEC="server --tls-san 192.168.1.99" sh -
 sudo /usr/local/sbin/k3s-datastore-restore \
   /var/backups/k3s/k3s-state-<FECHA>.tar.gz --yes
 ```

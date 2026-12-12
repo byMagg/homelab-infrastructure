@@ -251,9 +251,9 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   el 2026-11-25 Argo CD también se gestiona a sí mismo
   (`kubernetes/apps/argocd`).
 - Fase 3 completada: AdGuard Home `v0.107.80` en `kubernetes/apps/adguard`
-  (namespace `adguard`), DNS en `192.168.1.100:53` vía ServiceLB y UI en
+  (namespace `adguard`), DNS en la VIP `192.168.1.100:53` (keepalived + externalIPs, 3 réplicas) y UI en
   `adguard.homelab.home.arpa`. La UI escucha en el puerto **80** del pod. El
-  router entrega `192.168.1.100` como DNS (IPv4 e IPv6) y la regla NRPT de
+  router entrega `192.168.1.100` como DNS IPv4 y la regla NRPT de
   Windows ya se ha retirado.
 - Fase 4 parcial (secretos): Sealed Secrets `v0.41.2` en `kubernetes/apps/sealed-secrets`
   (namespace `sealed-secrets`, app de Argo incluida). El token de `cloudflared`

@@ -78,7 +78,7 @@ ansible-playbook ansible/playbooks/phase0.yml --limit cluster0 --tags pi
 # 5. Instalar k3s y restaurar el estado
 #    (backup + script + PVCs copiados desde la SD en /mnt/sd)
 curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.2+k3s1 \
-  INSTALL_K3S_EXEC="server --tls-san 192.168.1.100" sh -
+  INSTALL_K3S_EXEC="server --tls-san 192.168.1.99" sh -
 k3s-datastore-restore /var/backups/k3s/k3s-state-<fecha>.tar.gz --yes --new-host
 
 # 6. Quitar mitigaciones de SD
@@ -106,6 +106,13 @@ Dos VIPs en la misma instancia de keepalived (VRRP, `eth0`):
 - El kubeconfig apunta a `https://192.168.1.99:6443`.
 
 Probado: parar k3s en el nodo con la VIP mueve `.99` y `.100` juntas.
+
+## Plan de direccionamiento (router)
+
+- Nodos: `.90`/`.91`/`.92` (estáticos).
+- VIPs: `.97` Ingress, `.99` API, `.100` DNS.
+- Pool DHCP: `.110`–`.199`; excluir `.90`–`.92` y `.97`/`.99`/`.100`.
+- DNS del router: `.100` (solo IPv4).
 
 ## Pendiente
 

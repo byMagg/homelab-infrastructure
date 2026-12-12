@@ -18,10 +18,10 @@
     path: /etc/hosts
     marker: "# {mark} ANSIBLE HOMELAB"
     block: |
-      192.168.1.100 cluster0
-      192.168.1.101 cluster1
-      192.168.1.102 cluster2
-  tags: [base]
+      {% for host in groups['k3s_cluster'] %}
+      {{ hostvars[host].ansible_host }} {{ host }}
+      {% endfor %}
+  tags: [base, hosts]
 
 - name: Actualizar cache de apt
   ansible.builtin.apt:

@@ -21,9 +21,9 @@ Acceso desde WSL2 por SSH y mDNS (`.local`); su IP actual es
 El cluster sirve dos zonas:
 
 - **Interna:** `homelab.home.arpa` (RFC 8375, reservado para redes domésticas).
-  AdGuard Home resuelve `*.homelab.home.arpa` → `192.168.1.100`; el DHCP del
-  router entrega esa IP como DNS (IPv4 e IPv6) y la regla NRPT de Windows ya
-  se retiró. Los `hosts` locales ya no son necesarios.
+  AdGuard Home resuelve `*.homelab.home.arpa` → `192.168.1.97` (VIP de Ingress);
+  el router entrega `192.168.1.100` (VIP de DNS, AdGuard) como DNS IPv4 y la
+  regla NRPT de Windows ya se retiró. Los `hosts` locales ya no son necesarios.
 - **Pública:** `dbarroso.dev`, publicada con **Cloudflare Tunnel** sin abrir
   puertos en el router ni depender de IP fija. TLS lo termina Cloudflare (sin
   cert-manager).
@@ -149,8 +149,8 @@ Las fases están documentadas en `docs/fase-0.md` … `docs/fase-7.md`.
   retiró el 2026-11-19; hoy el ejemplo desplegado es el portfolio. Desde el
   2026-11-25 Argo CD se autogestiona desde `kubernetes/apps/argocd`.
 - Fase 3 completada: AdGuard Home `v0.107.80` en el namespace `adguard`, DNS
-  en `192.168.1.100:53` vía ServiceLB, reescritura
-  `*.homelab.home.arpa` → `192.168.1.100` y UI en
+  en la VIP `192.168.1.100:53` (keepalived + externalIPs, 3 réplicas),
+  reescritura `*.homelab.home.arpa` → `192.168.1.97` (VIP de Ingress) y UI en
   `adguard.homelab.home.arpa`. El router ya entrega AdGuard como DNS (IPv4 e
   IPv6), la regla NRPT de Windows se ha retirado y la resolución se verifica
   contra `cluster0` sin reglas locales.
