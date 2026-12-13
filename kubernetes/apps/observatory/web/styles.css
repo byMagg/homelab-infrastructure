@@ -230,7 +230,7 @@ main { position: relative; z-index: 1; }
   text-transform: uppercase;
 }
 .tech p {
-  margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.7;
+  margin: 0; max-width: 100ch; color: var(--muted); font-size: 11.5px; line-height: 1.7;
 }
 .tech[open] p { margin-top: 4px; }
 
@@ -242,7 +242,8 @@ main { position: relative; z-index: 1; }
   margin-top: 6px; padding-top: 28px;
   border-top: 1px dashed var(--line);
 }
-.dc-copy { max-width: 78ch; }
+.dc-copy { max-width: none; }
+.dc-honest { max-width: 70ch; }
 .dc-copy h2 {
   margin: 6px 0 10px; font-size: clamp(1.35rem, 2.4vw, 2rem);
   letter-spacing: -.035em; line-height: 1.1;
@@ -250,14 +251,18 @@ main { position: relative; z-index: 1; }
 .dc-lede { margin: 0; max-width: 60ch; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
 .dc-map {
   margin: 18px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  background: rgba(10,16,18,.75);
 }
 .dc-row {
   display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr);
   gap: 12px; align-items: baseline; padding: 7px 11px;
   background: rgba(10,16,18,.75);
 }
-.dc-row + .dc-row { border-top: 1px solid var(--line); }
+.dc-row { border-top: 1px solid var(--line); }
+.dc-row:nth-child(-n+2) { border-top: 0; }
+.dc-row:nth-child(odd) { border-right: 1px solid var(--line); }
 .dc-row dt {
   color: var(--dim); font-size: 9.5px; letter-spacing: .12em;
   text-transform: uppercase;
@@ -875,7 +880,11 @@ main { position: relative; z-index: 1; }
   .stat strong { font-size: 1.35rem; }
   .home-dc { padding-top: 22px; gap: 22px; }
   .dc-copy h2 { font-size: 1.5rem; }
+  .dc-map { grid-template-columns: 1fr; }
   .dc-row { grid-template-columns: 1fr; gap: 2px; }
+  .dc-row:nth-child(odd) { border-right: 0; }
+  .dc-row:first-child { border-top: 0; }
+  .dc-row:nth-child(2) { border-top: 1px solid var(--line); }
   .dc-svg-wrap { overflow-x: auto; padding: 4px 8px 0; }
   #home-rack { min-width: 560px; }
   .dc-duo { grid-template-columns: 1fr; gap: 14px; padding: 8px; }
