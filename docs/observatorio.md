@@ -101,8 +101,8 @@ de datos tiene armario, servidores, switch, SAI, refrigeración y copias; aquí
 todo cabe en un mini rack acrílico GeeekPi de cuatro capas. La ficha de
 equivalencias compara pieza a pieza y el detalle técnico explica el montaje real.
 
-El esquema y la foto real se muestran **a la vez**, uno debajo del otro dentro de
-la misma figura (sin pestañas):
+El esquema y la foto real se muestran **a la vez**, lado a lado dentro del panel
+(sin pestañas) y apilados en móvil:
 
 - **Esquema:** SVG isométrico con la torre, las tres Raspberry, el HAT PoE, los
   tres SSD USB de la capa superior, el ventilador de 120 mm, el switch PoE, el
