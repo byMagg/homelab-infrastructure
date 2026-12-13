@@ -15,6 +15,10 @@
   <link rel="stylesheet" href="/live/styles.css">
 </head>
 <body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
   <a class="skip-link" href="#resumen" data-i18n="a11y.skip">Saltar al contenido</a>
 
   <header class="topbar">
@@ -62,6 +66,7 @@
           <span class="accent" data-i18n="hero.title2">Todo esto, en vivo.</span>
         </h1>
         <p class="lede" data-i18n="hero.lede">Esta página la sirve un cluster de Kubernetes montado en casa con tres Raspberry Pi. No es una maqueta: los datos salen del sistema real mientras lo miras.</p>
+        <p class="hero-simple" data-i18n="hero.simple">No hace falta saber de servidores. Cada bloque trae una explicación sencilla y, si quieres más, un detalle técnico que puedes desplegar.</p>
         <div class="hero-actions">
           <button id="journey-btn" class="btn primary"><span class="play">▶</span> <span data-i18n="hero.journey">Recorrer una visita</span></button>
           <a href="#dashboards" class="btn ghost" data-i18n="hero.dashboards">Ver dashboards</a>
@@ -126,10 +131,7 @@
               <span class="dots"><i></i><i></i><i></i></span>
               <span class="panel-note" data-i18n="dc.fig.note">esquema interactivo y foto real</span>
             </div>
-            <div class="dc-duo">
-            <div class="dc-pane">
-              <span class="dc-pane-label" data-i18n="dc.tab.diagram">Esquema</span>
-              <div class="dc-view" id="dc-view-diagram">
+            <div class="dc-view" id="dc-view-diagram">
               <div class="dc-svg-wrap">
               <svg id="home-rack" viewBox="0 0 760 480" role="group" aria-label="Mini rack doméstico: switch PoE, torre de cuatro capas con tres Raspberry Pi y un ventilador, router e Internet" data-i18n-aria-label="dc.svg.aria">
                 <defs>
@@ -319,25 +321,48 @@
                 </g>
               </svg>
               </div>
-              </div>
-              <p class="dc-pane-caption" id="dc-caption-diagram" data-i18n="dc.fig.caption">Mini rack GeeekPi de 4 capas: una Raspberry por capa (la torre admite cuatro), un HAT PoE encima de cada una, tres SSD USB en la capa superior y un ventilador de 120 mm en el lateral.</p>
             </div>
-            <div class="dc-pane" id="dc-pane-photo">
-              <span class="dc-pane-label" data-i18n="dc.tab.photo">Foto real</span>
+            <p class="dc-caption" data-i18n="dc.fig.caption">Mini rack GeeekPi de 4 capas: una Raspberry por capa (la torre admite cuatro), un HAT PoE encima de cada una, tres SSD USB en la capa superior y un ventilador de 120 mm en el lateral.</p>
+            <div class="dc-photo-block" id="dc-photo-block">
               <div class="dc-view dc-photo-view" id="dc-view-photo">
                 <a id="dc-photo-link" href="/live/mini-rack.jpg" target="_blank" rel="noopener">
                   <img id="dc-photo-img" src="/live/mini-rack.jpg" alt="Foto del mini rack" data-i18n-alt="dc.photo.alt" loading="lazy" decoding="async">
                   <span class="dc-open-badge" data-i18n="dc.photo.open">abrir ↗</span>
                 </a>
               </div>
-              <p class="dc-pane-caption" id="dc-caption-photo" data-i18n="dc.photo.caption">El montaje real: torre GeeekPi de 4 capas, tres Raspberry Pi con HAT PoE, tres SSD USB y el switch PoE a la izquierda.</p>
-            </div>
+              <p class="dc-caption" data-i18n="dc.photo.caption">El montaje real: torre GeeekPi de 4 capas, tres Raspberry Pi con HAT PoE, tres SSD USB y el switch PoE a la izquierda.</p>
             </div>
           </figure>
         </div>
       </div>
     </section>
 
+    <section class="concept-strip" aria-label="Cuatro ideas para entender el homelab">
+      <article class="concept">
+        <span class="concept-num">01</span>
+        <h2 data-i18n="concept.hard.title">Tres ordenadores</h2>
+        <p data-i18n="concept.hard.text">Son tres Raspberry Pi, del tamaño de una tarjeta de crédito. Están siempre encendidas en casa y se reparten el trabajo.</p>
+        <details class="tech"><summary class="tech-k" data-i18n="ui.technical">Detalle técnico</summary><p data-i18n="concept.hard.tech">k3s v1.37.2 sobre Raspberry Pi OS Lite (Trixie), ARM64. Los tres nodos son servidores con etcd embebido (alta disponibilidad): comparten el plano de control y toleran que uno caiga. cluster2 tiene 2 GB y está etiquetado para cargas ligeras.</p></details>
+      </article>
+      <article class="concept">
+        <span class="concept-num">02</span>
+        <h2 data-i18n="concept.kube.title">Un director de orquesta</h2>
+        <p data-i18n="concept.kube.text">Kubernetes decide en qué ordenador vive cada aplicación, la reinicia si se cae y reparte las copias para que siempre haya alguien atendiendo.</p>
+        <details class="tech"><summary class="tech-k" data-i18n="ui.technical">Detalle técnico</summary><p data-i18n="concept.kube.tech">k3s con flannel, Traefik como Ingress, ServiceLB y local-path. Cada app corre en pods; los Deployments mantienen el número de réplicas deseado.</p></details>
+      </article>
+      <article class="concept">
+        <span class="concept-num">03</span>
+        <h2 data-i18n="concept.git.title">Todo está en un repositorio</h2>
+        <p data-i18n="concept.git.text">La configuración vive en Git, no en las máquinas. Si alguien cambia algo a mano, Argo CD lo devuelve a como está escrito en el repositorio.</p>
+        <details class="tech"><summary class="tech-k" data-i18n="ui.technical">Detalle técnico</summary><p data-i18n="concept.git.tech">GitOps con Argo CD v3.6.1: app-of-apps, selfHeal y prune. Las credenciales van cifradas con Sealed Secrets; nada sensible se commitea en claro.</p></details>
+      </article>
+      <article class="concept">
+        <span class="concept-num">04</span>
+        <h2 data-i18n="concept.measure.title">Todo se mide</h2>
+        <p data-i18n="concept.measure.text">Un sistema apunta cada 30 segundos cómo va todo: temperatura, memoria, visitas, errores. Si algo se sale de lo normal, avisa al móvil.</p>
+        <details class="tech"><summary class="tech-k" data-i18n="ui.technical">Detalle técnico</summary><p data-i18n="concept.measure.tech">Prometheus v3.5.0 scrapea node-exporter, kubelet, cAdvisor, kube-state-metrics y Traefik. Alertmanager evalúa 7 reglas y notifica por ntfy.sh.</p></details>
+      </article>
+    </section>
 
     <section id="como-funciona" class="panel topo-panel">
       <div class="panel-bar">
@@ -539,6 +564,19 @@
         </div>
       </article>
 
+      <article class="layer panel" id="layer-workloads">
+        <div class="panel-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="panel-file">workloads.ts</span>
+          <span class="chip" id="workloads-chip">--</span>
+        </div>
+        <div class="layer-body">
+          <h2 data-i18n="layer.workloads.title">Las aplicaciones</h2>
+          <p class="explain"><span class="explain-k" data-i18n="ui.simple">En simple</span><span data-i18n="layer.workloads.simple">Cada fila es una aplicación que está haciendo algo ahora mismo: servir el CV, filtrar publicidad, guardar métricas o enseñarte esta página.</span></p>
+          <ul class="workload-list" id="workload-list"></ul>
+          <a class="link-more" href="#workloads" data-i18n="layer.workloads.more">Ver qué hace cada una →</a>
+        </div>
+      </article>
 
       <article class="layer panel" id="layer-obs">
         <div class="panel-bar">
@@ -620,6 +658,14 @@
       <div id="faq-list" class="faq-list"></div>
     </section>
 
+    <section class="panel timeline-panel">
+      <div class="panel-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="panel-file">timeline.log</span>
+        <span class="panel-note" data-i18n="timeline.note">últimos eventos del sistema</span>
+      </div>
+      <ol class="timeline" id="timeline"></ol>
+    </section>
 
     <footer class="footer">
       <span data-i18n="footer.built">construido con k3s · Argo CD · Prometheus · Cloudflare</span>

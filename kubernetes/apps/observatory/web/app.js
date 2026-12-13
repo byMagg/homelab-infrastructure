@@ -2072,11 +2072,11 @@ function setupNav() {
 // ConfigMap, se oculta su columna y se queda solo el esquema.
 function setupPhoto() {
   const img = $('dc-photo-img');
-  const pane = $('dc-pane-photo');
-  if (!img || !pane) return;
+  const block = $('dc-photo-block');
+  if (!img || !block) return;
   fetch(img.getAttribute('src'), { method: 'HEAD' })
     .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); })
-    .catch(() => { pane.hidden = true; });
+    .catch(() => { block.hidden = true; });
 }
 
 function init() {
