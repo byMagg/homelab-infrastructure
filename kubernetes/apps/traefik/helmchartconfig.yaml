@@ -1,0 +1,20 @@
+# Personaliza el HelmChart que k3s instala para Traefik.
+# - La VIP del Ingress (.97) se declara aquí para que sobreviva a los upgrades
+#   del chart; si se parchea el Service a mano, el siguiente upgrade la borra.
+# - Se conservan los requests que ya tenía el cluster (antes fuera de Git).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  failurePolicy: reinstall
+  valuesContent: |-
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+    service:
+      spec:
+        externalIPs:
+          - 192.168.1.97

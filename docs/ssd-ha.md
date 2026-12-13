@@ -3,7 +3,7 @@
 Estado (2026-12-12): **los tres nodos arrancan del SSD** y la **HA con 3
 servers (etcd embebido) está aplicada**. journald persistente en los tres y
 backup con snapshots de etcd a R2. Las SD siguen puestas como reserva de
-arranque (`BOOT_ORDER=0xf14`).
+arranque (`BOOT_ORDER=0xf14`); decisión 2026-12-13: se dejan.
 
 cluster0 conserva el **sistema antiguo clonado con `rpi-clone`**; cluster1 y
 cluster2 se reinstalaron con la imagen oficial. En cluster2 hizo falta forzar la
@@ -102,7 +102,7 @@ Dos VIPs en la misma instancia de keepalived (VRRP, `eth0`):
 - Health-check: `/usr/local/sbin/check-k3s-api` (`/healthz` con el cert cliente
   de k3s). Si el API falla, ambas VIPs se mueven (~6 s).
 - UFW permite VRRP (proto 112) desde la LAN. Reserva `.90`–`.92` fuera del
-  DHCP del router y usa `.99`/`.100` como VIPs.
+  DHCP del router y usa `.97`/`.99`/`.100` como VIPs.
 - El kubeconfig apunta a `https://192.168.1.99:6443`.
 
 Probado: parar k3s en el nodo con la VIP mueve `.99` y `.100` juntas.
@@ -126,7 +126,9 @@ Probado: parar k3s en el nodo con la VIP mueve `.99` y `.100` juntas.
 - [x] Backup semanal de PVC local-path a R2 (fase 7b).
 - [x] Drill: snapshot validado y reinicio de cluster0 sin perder el API.
 - [ ] Drill de **restauración** real de etcd (`--cluster-reset`) en una ventana.
-- [ ] HA de AdGuard (decisión: config compartida + 2 réplicas o storage RWX).
+- [x] HA de AdGuard (2026-12-12): StatefulSet de 3 réplicas (una por nodo),
+      PVC `conf`/`work` por pod, `adguardhome-sync` cada 10 min y VIP `.100`
+      con `externalTrafficPolicy: Local`.
 
 ## Backup de PVCs y drills
 

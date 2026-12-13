@@ -324,11 +324,13 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `unknown status ... 401 Unauthorized` en el token anónimo, y el backoff del
   kubelet dura hasta 5 min (borrar los pods fuerza el reintento).
 - Kubeconfig local en `~/.kube/homelab.yaml`; `kubectl` en `~/.local/bin`. El
-  API se publica en la **VIP `192.168.1.99`** y el DNS del hogar en la **VIP
-  `192.168.1.100`** (las dos con keepalived/VRRP, rol `vip`). cluster0 vive en
-  `192.168.1.90`; `.100` es VIP, no la IP de un nodo. Si el API falla en el
-  nodo que tiene las VIPs, el health-check las mueve en ~6 s. cluster0 es
-  MASTER (prioridad 150).
+  API se publica en la **VIP `192.168.1.99`**, el DNS del hogar en la **VIP
+  `192.168.1.100`** y el Ingress en la **VIP `192.168.1.97`** (las tres con
+  keepalived/VRRP, rol `vip`). cluster0 vive en `192.168.1.90`; `.100` es VIP,
+  no la IP de un nodo. Si el API falla en el nodo que tiene las VIPs, el
+  health-check las mueve en ~6 s. cluster0 es MASTER (prioridad 150). La `.97`
+  se declara en `kubernetes/apps/traefik` (`HelmChartConfig`); no parchees el
+  Service a mano: un upgrade de Traefik borraría el parche.
 - Argo CD lee el repo con la deploy key del Secret `repo-homelab` (namespace
   `argocd`); la clave privada no está en Git.
 - Remoto `origin` por SSH: `git@github.com:byMagg/homelab-infrastructure.git`.

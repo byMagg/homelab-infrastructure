@@ -45,7 +45,7 @@ Para HTTPS dentro de la LAN sigue pendiente una CA interna. Ver
 | Kubernetes | k3s `v1.37.2+k3s1` | Certificado, ligero, ARM64, etcd (HA) |
 | CNI / red | flannel + kube-proxy (default de k3s) | Menos piezas; Cilium se probará en una fase posterior |
 | Entrada | Traefik (default de k3s) | `ingress-nginx` está EOL y no hace falta añadir nada |
-| LoadBalancer | ServiceLB (default de k3s) | Usa las IPs de los nodos; kube-vip llegará más adelante |
+| LoadBalancer | ServiceLB (default de k3s) + keepalived | VIPs `.97`/`.99`/`.100`; kube-vip descartado |
 | GitOps | Argo CD 3.6.1 | Patrón estándar; se adopta en la Fase 2 |
 | Secretos | Sealed Secrets `v0.41.2` (SOPS+age como alternativa) | Cifrados en Git; sin secretos en claro |
 | Storage | local-path sobre SSD USB | Raíz y PV en SSD; sin Longhorn |
@@ -90,7 +90,8 @@ Para HTTPS dentro de la LAN sigue pendiente una CA interna. Ver
       interno con CA propia. *(secretos 2026-11-21)*
 - [ ] **Fase 5 — Observabilidad**: Prometheus, Grafana, Alertmanager, ntfy y
       dashboards de pods, plano de control y Traefik. *(ntfy, pods, control
-      plane y Traefik el 2026-11-22; quedan AdGuard y la retención)*
+      plane y Traefik el 2026-11-22; retención 7 d / 3 GB configurada; queda el
+      dashboard de AdGuard)*
 - [x] **Fase 6 — Dominio público y portfolio**: Cloudflare Tunnel,
       `dbarroso.dev` y el CV publicado. *(túnel y 5 hostnames activos
       2026-11-25)*
