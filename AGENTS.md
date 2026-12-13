@@ -96,15 +96,14 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `work` por pod, sembrados desde el SealedSecret `adguard-config`). La Service
   `adguard-dns` lleva `externalIPs: [192.168.1.100]` (VIP de keepalived) con
   `externalTrafficPolicy: Local`: el nodo que tiene la VIP siempre tiene un
-  AdGuard local. `adguardhome-sync` replica la config de `adguard-0` (origen) a
-  1/2 cada 10 min, y la UI (`adguard-web`, Ingress) apunta a `adguard-0` para
-  que los cambios se repliquen; las estadísticas son por instancia. Al montarlo
-  se reseteó la contraseña de admin (no está en Git).
+  AdGuard local. `adguardhome-sync` replica la config de `adguard-1` (origen) a
+  0/2 cada 10 min, y la UI (`adguard-web`, Ingress) apunta a `adguard-1` para
+  que los cambios se repliquen; las estadísticas son por instancia. La
+  contraseña de admin vive como hash bcrypt en el SealedSecret
+  `adguard-config`; si se cambia desde la UI hay que re-sellarlo
+  (`docs/runbooks.md`).
 - El rol `pi` ya aplica el fix de cgroups y desactiva swap/zram (antes se
   hacía a mano). Sigue siendo obligatorio reiniciar tras la Fase 0.
-- Al reconstruir cluster0 (server), el agente de cluster1 conserva token y CA
-  viejos: ejecutar `/usr/local/bin/k3s-agent-uninstall.sh` en cluster1 y volver
-  a lanzar la Fase 1.
 - Windows prefiere los DNS IPv6 que anuncia el router. Ya no debería hacer
   falta (el router entrega AdGuard en IPv4 e IPv6 y la NRPT se retiró el
   2026-11-21), pero si `home.arpa` deja de resolver en el portátil mientras

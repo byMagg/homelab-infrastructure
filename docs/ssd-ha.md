@@ -126,6 +126,7 @@ Probado: parar k3s en el nodo con la VIP mueve `.99` y `.100` juntas.
 - [x] Backup semanal de PVC local-path a R2 (fase 7b).
 - [x] Drill: snapshot validado y reinicio de cluster0 sin perder el API.
 - [ ] Drill de **restauración** real de etcd (`--cluster-reset`) en una ventana.
+      Procedimiento listo en `docs/runbooks.md`; **no ejecutado** todavía.
 - [x] HA de AdGuard (2026-12-12): StatefulSet de 3 réplicas (una por nodo),
       PVC `conf`/`work` por pod, `adguardhome-sync` cada 10 min y VIP `.100`
       con `externalTrafficPolicy: Local`.

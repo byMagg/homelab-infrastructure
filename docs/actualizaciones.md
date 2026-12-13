@@ -44,8 +44,8 @@ tail -20 /var/log/unattended-upgrades/unattended-upgrades.log
 ```
 
 Ritmo recomendado: **reiniciar una vez al mes** (o cuando toque un kernel de
-seguridad). Recuerda que journald es volátil: tras reiniciar no hay logs
-anteriores.
+seguridad). journald es persistente en los tres nodos (raíz en SSD), así
+que los logs sobreviven al reinicio.
 
 ### EEPROM
 
@@ -59,6 +59,8 @@ ansible-playbook ansible/playbooks/phase0.yml --tags pi
 Si aplica algo, hay que reiniciar. No hay timer para esto.
 
 ## 2. Upgrade de k3s (manual)
+
+Procedimiento de referencia: [`docs/runbooks.md`](runbooks.md#2-upgrade-de-k3s-drill).
 
 Restricciones del cluster que mandan en el procedimiento:
 
@@ -120,23 +122,24 @@ No cambies nada más. La versión de `group_vars` manda sobre el README y AGENTS
 
 ### 2.3. Servidor (`cluster0`)
 
-El instalador actualiza en sitio y reinicia el servicio. `INSTALL_K3S_EXEC`
-**debe repetir exactamente** el flag con el que se instaló, o la unidad de
-systemd pierde `--tls-san`:
+El instalador actualiza en sitio. El `tls-san` (nodos + VIP `.99`) vive en
+`/etc/rancher/k3s/config.yaml`, así que no hace falta pasarlo por parámetro:
 
 ```bash
 ssh ansible@192.168.1.90
 sudo -i
 curl -sfL https://get.k3s.io | \
   INSTALL_K3S_VERSION=v1.38.x+k3s1 \
-  INSTALL_K3S_EXEC="server --tls-san 192.168.1.99" sh -
+  INSTALL_K3S_SKIP_START=true sh -
+systemctl start k3s
 ```
 
 Espera a que vuelva (~1 min). Comprueba:
 
 ```bash
 /usr/local/bin/k3s --version
-systemctl cat k3s | grep ExecStart      # debe conservar --tls-san
+systemctl cat k3s | grep ExecStart      # debe ser `server`, sin flags
+grep -A6 'tls-san' /etc/rancher/k3s/config.yaml
 systemctl status k3s --no-pager
 kubectl get nodes
 ```
@@ -145,45 +148,45 @@ Durante el reinicio es normal que Argo CD marque las apps `Unknown` unos
 segundos, que Cloudflare Tunnel reconecte y que el DNS tenga un hueco. No
 toques nada hasta que `kubectl get nodes` responda.
 
-### 2.4. Agentes (`cluster1`, después `cluster2`)
+### 2.4. Servidores (`cluster1`, después `cluster2`)
 
-Uno a uno, nunca los dos a la vez. Primero comprueba dónde están las réplicas:
+Los tres nodos son **servers con etcd embebido**; ya no hay agentes. Sube uno a
+la vez y espera a que vuelva `Ready` (quórum 2 de 3). No se drena: los PVC
+`local-path` no se pueden mover y el nodo se para entero.
+
+Primero comprueba dónde están las réplicas y los PVC:
 
 ```bash
-kubectl -n portfolio get pods -o wide
+kubectl get pods -A -o wide | grep -E 'cluster1|cluster2'
 kubectl get pv -o wide
 ```
 
-Drena el nodo:
+En el nodo (por SSH):
 
 ```bash
-kubectl drain cluster1 --ignore-daemonsets --delete-emptydir-data --timeout=5m
+ssh ansible@192.168.1.91
+sudo systemctl stop k3s
+curl -sfL https://get.k3s.io | \
+  INSTALL_K3S_VERSION=v1.38.x+k3s1 \
+  INSTALL_K3S_SKIP_START=true sh -
+sudo systemctl start k3s
 ```
 
-Si se queda colgado, hay un pod con PVC `local-path` en ese nodo o un PDB
-bloqueando la expulsión: mira `kubectl get pvc -A` y `kubectl get pdb -A`. **No
-uses `--force`**; resuelve la causa.
-
-El token solo lo necesita el instalador para unirse al server; léelo de
-`cluster0` y pásalo en el entorno (no lo dejes en el historial):
+El instalador **mantiene** `/etc/rancher/k3s/config.yaml` (servidor,
+`token-file`, `node-ip` y `tls-san`); no pases `K3S_URL`/`K3S_TOKEN`, eso es
+solo para agentes. Comprueba que el unit sigue siendo `server`:
 
 ```bash
-TOKEN=$(ssh ansible@192.168.1.90 'sudo cat /var/lib/rancher/k3s/server/node-token')
-ansible cluster1 -b -m shell -a "curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.38.x+k3s1 K3S_URL=https://192.168.1.99:6443 K3S_TOKEN=$TOKEN sh -"
-unset TOKEN
+systemctl cat k3s | grep ExecStart
+systemctl status k3s --no-pager
+kubectl get nodes
 ```
 
-Devuelve el nodo al servicio y espera:
+Espera a `Ready` antes de pasar al siguiente. Repite en `cluster2` y deja
+`cluster0` para el final (es el que tiene las VIPs y el backup).
 
-```bash
-kubectl get nodes -o wide
-kubectl uncordon cluster1
-kubectl -n portfolio get pods -o wide
-```
-
-Repite con `cluster2`. Al terminar, reaplica Ansible para reconciliar
-etiquetas, taints y el estado esperado (el instalador no vuelve a correr por el
-`creates`, así que es seguro):
+Al terminar, reaplica Ansible para reconciliar etiquetas, taints y el estado
+esperado (el instalador no vuelve a correr por el `creates`, así que es seguro):
 
 ```bash
 ansible-playbook ansible/playbooks/phase1.yml
@@ -220,15 +223,15 @@ En `cluster0`:
 sudo systemctl stop k3s
 curl -sfL https://get.k3s.io | \
   INSTALL_K3S_VERSION=v1.37.2+k3s1 \
-  INSTALL_K3S_SKIP_START=true \
-  INSTALL_K3S_EXEC="server --tls-san 192.168.1.99" sh -
+  INSTALL_K3S_SKIP_START=true sh -
 sudo /usr/local/sbin/k3s-datastore-restore \
   /var/backups/k3s/k3s-state-<FECHA>.tar.gz --yes
 ```
 
-`k3s-datastore-restore` conserva el datastore anterior en
-`db.pre-restore-<fecha>` y arranca k3s al final. No borres esa copia hasta
-validar el cluster.
+El script arranca k3s al final, pero **no conserva** el datastore anterior:
+antes de restaurar, copia `/var/lib/rancher/k3s/server/db` a
+`/var/backups/k3s/db-pre-drill-<fecha>` (ver `docs/runbooks.md`). No borres esa
+copia hasta validar el cluster.
 
 En los servers: para k3s, instala la versión antigua con el mismo comando de
 2.4 y arranca (sin drenar). Espera a que vuelva `Ready` antes del siguiente.
