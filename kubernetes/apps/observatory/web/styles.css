@@ -283,15 +283,15 @@ main { position: relative; z-index: 1; }
 }
 .dc-figure figcaption { display: none; }
 .dc-caption {
-  margin: 0; padding: 6px 12px 12px;
+  margin: 0; padding: 6px 14px 12px;
   color: var(--dim); font-size: 11px; line-height: 1.6;
 }
 .dc-photo-block { border-top: 1px solid var(--line); }
 .dc-view[hidden], .dc-photo-block[hidden] { display: none; }
-.dc-photo-view { padding: 12px 12px 0; }
+.dc-photo-view { padding: 12px 14px 0; }
 .dc-photo-view a { position: relative; display: block; text-align: center; }
 .dc-photo-view img {
-  display: block; width: auto; height: auto; max-width: 100%; max-height: 520px;
+  display: block; width: auto; height: auto; max-width: 100%; max-height: 460px;
   margin: 0 auto; border-radius: 8px; background: #05090a;
 }
 .dc-open-badge {
@@ -869,8 +869,8 @@ main { position: relative; z-index: 1; }
   .dc-row { grid-template-columns: 1fr; gap: 2px; }
   .dc-svg-wrap { overflow-x: auto; padding: 4px 8px 0; }
   #home-rack { min-width: 560px; }
-  .dc-photo-view { padding: 10px 10px 0; }
-  .dc-photo-view img { max-height: 460px; }
+  .dc-photo-view { padding: 10px 14px 0; }
+  .dc-photo-view img { max-height: 400px; }
   .dc-caption { font-size: 10.5px; }
   .concept-strip { grid-template-columns: 1fr; padding: 0 14px 24px; }
   .topo-panel, .workloads-panel, .dashboards-panel, .faq-panel, .timeline-panel { margin-left: 14px; margin-right: 14px; }
