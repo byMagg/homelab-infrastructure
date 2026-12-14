@@ -64,7 +64,7 @@ kubernetes/apps/observatory/
     ├── index.html
     ├── styles.css
     ├── app.js
-    └── mini-rack.webp      # foto real del montaje (incluida, ~135 KB)
+    └── mini-rack.webp      # foto real del montaje (incluida, vertical ~155 KB)
 ```
 
 `configMapGenerator` mete `server.js`, los tres ficheros web y la foto en un
@@ -112,11 +112,13 @@ El esquema y la foto real se muestran **a la vez**, lado a lado dentro del panel
   interactivas reutilizan los cajones que ya existen y no exponen métricas
   nuevas.
 - **Foto real:** `web/mini-rack.webp`, la torre tal y como está montada, con el
-  switch PoE y los cables. La foto abre a tamaño completo. Va en webp (~135 KB):
-  una foto de móvil sin recomprimir pasa de 2 MB y el ConfigMap completo supera
-  el límite de 3 MiB del `kube-apiserver` (`Request entity too large`), así que
-  Argo CD falla el sync y el pod se queda en `ContainerCreating` con
-  `configmap ... not found`.
+  switch PoE y los cables. La foto abre a tamaño completo. Va en webp (~155 KB)
+  ya **girada a vertical con los píxeles rotados**, no con el EXIF: el iPhone
+  guarda la rotación en `Orientation` y `cwebp` descarta los metadatos, así que
+  sin `-auto-orient` la foto sale tumbada. Una foto de móvil sin recomprimir
+  pasa de 2 MB y el ConfigMap completo supera el límite de 3 MiB del
+  `kube-apiserver` (`Request entity too large`), así que Argo CD falla el sync y
+  el pod se queda en `ContainerCreating` con `configmap ... not found`.
 
 El PoE es real: cada nodo lleva un Waveshare PoE HAT (B) y un switch PoE
 separado entrega datos y corriente por el mismo cable Ethernet. No hay SAI: un

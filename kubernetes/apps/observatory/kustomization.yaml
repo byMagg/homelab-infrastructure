@@ -16,7 +16,10 @@ configMapGenerator:
       - web/styles.css
       - web/app.js
       # Foto real del mini rack: se sirve tal cual y server.js la detecta.
-      # Mantener el ConfigMap completo por debajo de 1 MiB (la foto pesa ~135 KB).
+      # Mantener el ConfigMap completo por debajo de 1 MiB (la foto pesa ~155 KB).
       # Si llega una foto nueva, recomprimir a webp 1600px antes de commitear:
-      #   cwebp -q 80 -resize 1600 0 original.jpg -o web/mini-rack.webp
+      #   magick original.jpg -auto-orient -resize '1600x1600>' -strip \
+      #     -quality 80 web/mini-rack.webp
+      # `-auto-orient` es obligatorio: el móvil guarda la rotación en EXIF y
+      # cwebp la descarta, así que la foto aparece girada 90°.
       - web/mini-rack.webp
