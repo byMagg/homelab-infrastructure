@@ -64,7 +64,7 @@ kubernetes/apps/observatory/
     ├── index.html
     ├── styles.css
     ├── app.js
-    └── mini-rack.jpg       # foto real del montaje (incluida)
+    └── mini-rack.webp      # foto real del montaje (incluida, ~135 KB)
 ```
 
 `configMapGenerator` mete `server.js`, los tres ficheros web y la foto en un
@@ -111,8 +111,12 @@ El esquema y la foto real se muestran **a la vez**, lado a lado dentro del panel
   alimentación PoE tienen cajón propio. El ventilador es decorativo; las piezas
   interactivas reutilizan los cajones que ya existen y no exponen métricas
   nuevas.
-- **Foto real:** `web/mini-rack.jpg`, la torre tal y como está montada, con el
-  switch PoE y los cables. La foto abre a tamaño completo.
+- **Foto real:** `web/mini-rack.webp`, la torre tal y como está montada, con el
+  switch PoE y los cables. La foto abre a tamaño completo. Va en webp (~135 KB):
+  una foto de móvil sin recomprimir pasa de 2 MB y el ConfigMap completo supera
+  el límite de 3 MiB del `kube-apiserver` (`Request entity too large`), así que
+  Argo CD falla el sync y el pod se queda en `ContainerCreating` con
+  `configmap ... not found`.
 
 El PoE es real: cada nodo lleva un Waveshare PoE HAT (B) y un switch PoE
 separado entrega datos y corriente por el mismo cable Ethernet. No hay SAI: un
@@ -212,7 +216,7 @@ Ningún endpoint acepta PromQL: las consultas están en una lista cerrada en
 curl -s http://observatory.homelab.home.arpa/healthz
 curl -s http://observatory.homelab.home.arpa/api/status | jq .summary
 curl -s 'http://observatory.homelab.home.arpa/api/dashboards?range=1h' | jq '.charts.cluster.cpu | length'
-curl -sI http://observatory.homelab.home.arpa/live/mini-rack.jpg | head -3
+curl -sI http://observatory.homelab.home.arpa/live/mini-rack.webp | head -3
 curl -s -o /dev/null -w '%{http_code}\n' 'http://dbarroso.dev/live/?tab=web&range=6h'
 
 # La ruta /live tiene que ganar a / del portfolio
