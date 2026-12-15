@@ -17,6 +17,14 @@
   notify: Reiniciar keepalived
   tags: [vip]
 
+- name: Instalar el health-check de AdGuard DNS
+  ansible.builtin.template:
+    src: check-adguard-dns.j2
+    dest: /usr/local/sbin/check-adguard-dns
+    mode: "0755"
+  notify: Reiniciar keepalived
+  tags: [vip]
+
 - name: Permitir VRRP desde la LAN
   community.general.ufw:
     rule: allow

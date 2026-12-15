@@ -1,0 +1,13 @@
+#!/bin/sh
+# Health-check del AdGuard local para keepalived. Busca el pod de AdGuard Ready
+# de este nodo y comprueba que acepta conexiones DNS (TCP 53). Sale 0 si está
+# sano. Se usa para la VIP .100, que con externalTrafficPolicy Local necesita
+# un endpoint local listo en el nodo que anuncia la VIP.
+NODE="$(hostname)"
+IP=$(/usr/local/bin/k3s kubectl get pods -n adguard \
+  -l app.kubernetes.io/name=adguard \
+  --field-selector "spec.nodeName=${NODE}" \
+  -o jsonpath='{range .items[*]}{.status.podIP}{" "}{range .status.conditions[?(@.type=="Ready")]}{.status}{end}{"\n"}{end}' \
+  2>/dev/null | awk '$2 == "True" { print $1; exit }')
+[ -n "$IP" ] || exit 1
+exec timeout 2 bash -c "exec 3<>/dev/tcp/${IP}/53"

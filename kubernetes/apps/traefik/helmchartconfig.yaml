@@ -2,6 +2,8 @@
 # - La VIP del Ingress (.97) se declara aquí para que sobreviva a los upgrades
 #   del chart; si se parchea el Service a mano, el siguiente upgrade la borra.
 # - Se conservan los requests que ya tenía el cluster (antes fuera de Git).
+# - 2 réplicas en nodos distintos + PDB: el Ingress de todos los servicios no
+#   depende de que cluster0 esté arriba.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -10,6 +12,19 @@ metadata:
 spec:
   failurePolicy: reinstall
   valuesContent: |-
+    deployment:
+      replicas: 2
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: traefik
+                app.kubernetes.io/instance: traefik-kube-system
+            topologyKey: kubernetes.io/hostname
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
     resources:
       requests:
         cpu: 20m

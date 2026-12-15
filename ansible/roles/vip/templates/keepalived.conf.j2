@@ -4,9 +4,21 @@ global_defs {
     enable_script_security
 }
 
-# Si la API de este nodo no responde, baja la prioridad y la VIP se mueve.
+# Si la API de este nodo no responde, baja la prioridad y las VIPs de API e
+# Ingress se mueven.
 vrrp_script check_k3s {
     script "/usr/local/sbin/check-k3s-api"
+    interval 2
+    fall 3
+    rise 2
+    weight -60
+}
+
+# La VIP de DNS va en su propia instancia: solo se anuncia en un nodo donde el
+# AdGuard local está Ready y escuchando en el 53. Con externalTrafficPolicy
+# Local, así no vuelve a cluster0 antes de que arranque adguard-1.
+vrrp_script check_adguard_dns {
+    script "/usr/local/sbin/check-adguard-dns"
     interval 2
     fall 3
     rise 2
@@ -25,10 +37,27 @@ vrrp_instance VI_API {
     }
     virtual_ipaddress {
         {{ kube_api_vip }}/24 dev eth0
-        {{ adguard_dns_vip }}/24 dev eth0
         {{ traefik_vip }}/24 dev eth0
     }
     track_script {
         check_k3s
+    }
+}
+
+vrrp_instance VI_DNS {
+    state {{ 'MASTER' if inventory_hostname == groups['k3s_primary'][0] else 'BACKUP' }}
+    interface eth0
+    virtual_router_id 52
+    priority {{ vip_priority }}
+    advert_int 1
+    authentication {
+        auth_type PASS
+        auth_pass {{ vip_auth_pass }}
+    }
+    virtual_ipaddress {
+        {{ adguard_dns_vip }}/24 dev eth0
+    }
+    track_script {
+        check_adguard_dns
     }
 }
