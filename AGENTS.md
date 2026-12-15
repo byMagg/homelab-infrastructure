@@ -225,7 +225,14 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `/var/lib/rancher/k3s/server/tls/etcd/` (`--cacert server-ca.crt --cert
   client.crt --key client.key`, endpoint `https://127.0.0.1:2379`). Si el
   `/var/lib/rancher/k3s/server/db/etcd` local del nodo quedó corrupto tras
-  reinicios a mitad de join (panic de raft), borrarlo y dejar que reentre.
+  reinicios a mitad de join (panic de raft), en un nodo secundario borrarlo y
+  dejar que reentre. **En el primario (tiene `cluster-init: true`) borrarlo a
+  secas hace que k3s cree un clúster nuevo y aislado**: hay que parar k3s,
+  quitar el miembro viejo del principal con `etcdctl member remove` desde otro
+  server, cambiar `/etc/rancher/k3s/config.yaml` del primario a `server:` +
+  `token-file:` (con el token de un server sano) y arrancarlo para que se una
+  como miembro nuevo. Un apagado en caliente del primario puede dejar su WAL de
+  etcd corrupto con `tocommit(...) is out of range [lastIndex(...)]`.
 - Los PoE HAT (Waveshare PoE HAT (B)) **no llevan ventilador**; no hay control
   por I²C ni jumper de ventilador que configurar.
 
