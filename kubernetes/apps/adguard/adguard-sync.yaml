@@ -21,7 +21,7 @@ spec:
     spec:
       containers:
         - name: sync
-          image: ghcr.io/bakito/adguardhome-sync:v0.10.2
+          image: ghcr.io/bakito/adguardhome-sync:v0.10.3
           volumeMounts:
             - name: config
               mountPath: /config
