@@ -70,7 +70,7 @@ data:
               description: "node-exporter no ve k3s_backup.prom; revisa el timer y el textfile collector."
 
           - alert: AlertmanagerDown
-            expr: up{job="alertmanager"} == 0
+            expr: max(up{job="alertmanager"}) == 0
             for: 5m
             labels:
               severity: warning

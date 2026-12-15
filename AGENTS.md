@@ -116,7 +116,13 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   `:8080/healthz`, no en telemetría; Grafana usa rootfs de solo lectura con
   `GF_PLUGINS_PREINSTALL_DISABLED=true`. Prometheus scrapea la IP del nodo, así
   que UFW abre `9100` y `10250` desde `cluster_cidr`/`service_cidr`.
-  Alertmanager usa `emptyDir` y un receiver `ntfy` (topic en `SealedSecret`);
+  Alertmanager es un **StatefulSet de 2 réplicas** con `emptyDir`, gossip en
+  `9094` (`alertmanager-headless`) y anti-affinity por nodo; Prometheus apunta a
+  los dos pods y Alertmanager deduplica las notificaciones. Usa un receiver
+  `ntfy` (topic en `SealedSecret`) y **todos** los valores del `payload` van con
+  `toJson`: Alertmanager reinterpreta como YAML el texto renderizado y un
+  `summary: detalle` convertía `message` en un objeto que ntfy rechazaba como
+  JSON inválido;
   el backup escribe `k3s_backup_last_success_timestamp_seconds` en
   `/var/lib/node-exporter/textfile` y node-exporter lo expone con el textfile
   collector. Prometheus no recarga solo: reinicia el pod o haz POST a
@@ -262,12 +268,13 @@ journald en RAM. No ejecutes `firewall`/`ssh` a la vez que `base` sin motivo.
   proveedor `file` lee el directorio montado y no hace falta reiniciar Grafana.
   El job `kubelet` ya trae `apiserver_*` y `scheduler_*`; el job
   `traefik` scrapea el puerto 9100 de Traefik. Alertmanager
-  (`alertmanager.homelab.home.arpa`) evalúa 7 reglas y notifica a **ntfy.sh**
-  con el receiver `ntfy`: el topic es un `SealedSecret` (`ntfy-topic`) montado
-  como plantilla, porque no puede ir en Git. Publica contra la raíz con un
-  `payload` JSON propio (en `/<topic>`, ntfy trata el cuerpo como texto plano).
-  No recarga solo: tras tocar la config, `rollout restart` o `kill -HUP 1`. Ver
-  `docs/fase-5.md`.
+  (`alertmanager.homelab.home.arpa`, StatefulSet de 2 réplicas con gossip)
+  evalúa 7 reglas y notifica a **ntfy.sh** con el receiver `ntfy`: el topic es
+  un `SealedSecret` (`ntfy-topic`) montado como plantilla, porque no puede ir en
+  Git. Publica contra la raíz con un `payload` JSON propio (en `/<topic>`, ntfy
+  trata el cuerpo como texto plano) y los valores del payload van con `toJson`.
+  No recarga solo: tras tocar la config, `rollout restart sts/alertmanager` o
+  `kill -HUP 1`. Ver `docs/fase-5.md`.
 - Panel de inicio: Homepage `v2.8.0` en `kubernetes/apps/homepage` (namespace
   `homepage`), en `homepage.homelab.home.arpa`; enlaza Argo CD, Grafana,
   Prometheus, AdGuard, el portfolio, el observatorio y Radar.

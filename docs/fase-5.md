@@ -156,7 +156,10 @@ En la app de ntfy (Android/iOS/escritorio) se añade ese topic como suscripción
 
 El webhook publica contra la raíz (`https://ntfy.sh`) con un `payload` JSON
 propio. No se publica en `https://ntfy.sh/<topic>` porque ntfy interpretaría el
-cuerpo como texto plano y la notificación llegaría como JSON crudo.
+cuerpo como texto plano y la notificación llegaría como JSON crudo. Los valores
+del payload se envuelven con `toJson`: Alertmanager reinterpreta como YAML el
+texto renderizado y un `summary: detalle` con dos puntos convertía `message` en
+un objeto que ntfy rechazaba como JSON inválido.
 
 - Título: `🔥 <alertname>` al dispararse y `✅ <alertname> (resuelta)` al
   resolverse (`send_resolved: true`).
@@ -164,10 +167,15 @@ cuerpo como texto plano y la notificación llegaría como JSON crudo.
 - Al pulsar la notificación se abre la UI de Alertmanager (solo LAN).
 - Agrupado por `alertname` y `node`; `group_wait` 30 s, repetición cada 4 h.
 
+Alertmanager corre como **StatefulSet de 2 réplicas** con gossip en `9094`
+(`alertmanager-headless`, `publishNotReadyAddresses: true`) y anti-affinity por
+nodo. Prometheus envía las alertas a las dos réplicas y Alertmanager deduplica
+las notificaciones por gossip, así que si un nodo cae la otra sigue notificando.
+
 Prueba de punta a punta (la imagen de Alertmanager incluye `amtool`):
 
 ```bash
-kubectl -n observability exec deploy/alertmanager -- \
+kubectl -n observability exec alertmanager-0 -- \
   amtool alert add PruebaNtfy node=cluster0 \
     --annotation=summary='Prueba de ntfy' \
     --alertmanager.url=http://localhost:9093
@@ -187,9 +195,9 @@ Límites y avisos:
   commit y recargar Alertmanager (las plantillas se leen al arrancar):
 
   ```bash
-  kubectl -n observability rollout restart deploy/alertmanager
+  kubectl -n observability rollout restart sts/alertmanager
   # o, sin perder los silencios del emptyDir:
-  kubectl -n observability exec deploy/alertmanager -- kill -HUP 1
+  kubectl -n observability exec alertmanager-0 -- kill -HUP 1
   ```
 
 `k3s_backup_last_success_timestamp_seconds` lo escribe el script de backup en
@@ -237,7 +245,8 @@ targets quedan `down` aunque los pods estén `Running`.
 7. **Alertmanager usa `emptyDir`.** Los silencios y el estado interno no
    sobreviven a un reinicio del pod; la configuración y el enrutado sí, porque
    viven en el ConfigMap, y las plantillas (incluido el topic de ntfy) en el
-   Secret `ntfy-topic`.
+   Secret `ntfy-topic`. Las dos réplicas se sincronizan por gossip (`9094`);
+   `kubectl get sts alertmanager` debe mostrar `2/2`.
 
 ## Verificación
 
@@ -250,15 +259,17 @@ curl -s localhost:9090/api/v1/rules | jq -r '.data.groups[].rules[].name'
 curl -I http://grafana.homelab.home.arpa
 curl -I http://alertmanager.homelab.home.arpa
 kubectl -n observability get sealedsecret ntfy-topic
-kubectl -n observability exec deploy/alertmanager -- ls /etc/alertmanager-templates
+kubectl -n observability exec alertmanager-0 -- ls /etc/alertmanager-templates
+kubectl -n observability exec alertmanager-0 -- \
+  amtool --alertmanager.url=http://localhost:9093 cluster show
 ```
 
-Todos los targets (`prometheus`, `alertmanager`, `node-exporter` ×3,
+Todos los targets (`prometheus`, `alertmanager` ×2, `node-exporter` ×3,
 `kube-state-metrics`, `kubelet` ×3, `cadvisor` ×3, `traefik`) deben estar `up`.
 `node-exporter` corre como DaemonSet en los tres nodos (cluster2 incluido, que
-ya no lleva taint), así que también se scrapea el nodo de 2 GB; Prometheus,
-Grafana y Alertmanager se quedan en los nodos de 4 GB por sus PVC o su
-`nodeSelector`.
+ya no lleva taint), así que también se scrapea el nodo de 2 GB; Prometheus y
+Grafana se quedan atados a sus PVC local-path (nodos de 4 GB), y las dos
+réplicas de Alertmanager se reparten entre nodos por anti-affinity.
 
 ## Pendiente
 

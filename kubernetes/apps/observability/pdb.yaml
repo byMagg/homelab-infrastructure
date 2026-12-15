@@ -1,4 +1,5 @@
-# Réplicas únicas con PVC local-path: el PDB evita que un drain las tumbe.
+# PDBs: evita que un drain voluntario tumbe Grafana/Prometheus (una réplica con
+# PVC local-path) o deje Alertmanager sin ninguna de sus dos réplicas.
 # Para mantenimiento hay que asumir el bloqueo o escalar a mano.
 apiVersion: policy/v1
 kind: PodDisruptionBudget

@@ -31,21 +31,49 @@ data:
             max_alerts: 10
             payload:
               topic: '{{ template "ntfy_topic" . }}'
-              title: '{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} {{ .CommonLabels.alertname }}{{ if ne .Status "firing" }} (resuelta){{ end }}'
-              message: '{{ range .Alerts }}{{ .Annotations.summary }}{{ with .Annotations.description }} — {{ . }}{{ end }}{{ "\n" }}{{ end }}'
-              click: 'http://alertmanager.homelab.home.arpa'
+              # toJson evita que DeepCopyWithTemplate interprete el texto
+              # renderizado como YAML (un "summary: detalle" con dos puntos
+              # acababa convirtiendo `message` en un objeto y ntfy lo rechazaba).
+              title: '{{ if eq .Status "firing" }}{{ toJson (printf "🔥 %s" .CommonLabels.alertname) }}{{ else }}{{ toJson (printf "✅ %s (resuelta)" .CommonLabels.alertname) }}{{ end }}'
+              message: '{{ $out := "" }}{{ range .Alerts }}{{ $out = printf "%s%s" $out .Annotations.summary }}{{ with .Annotations.description }}{{ $out = printf "%s — %s" $out . }}{{ end }}{{ $out = printf "%s\n" $out }}{{ end }}{{ toJson $out }}'
+              click: '{{ toJson "http://alertmanager.homelab.home.arpa" }}'
+---
+# Service sin ClusterIP para que los pods se resuelvan entre sí por nombre
+# estable (alertmanager-0/1.alertmanager-headless...). publishNotReadyAddresses
+# permite que el gossip arranque aunque el otro miembro aún no esté Ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager-headless
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: alertmanager
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: http
+    - name: cluster
+      port: 9094
+      targetPort: cluster
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: alertmanager
   namespace: observability
   labels:
     app.kubernetes.io/name: alertmanager
 spec:
-  replicas: 1
-  strategy:
-    type: Recreate
+  serviceName: alertmanager-headless
+  # Dos réplicas con gossip (puerto 9094): si un nodo cae, la otra sigue
+  # notificando a ntfy y deduplican los envíos entre ellas.
+  replicas: 2
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app.kubernetes.io/name: alertmanager
@@ -54,6 +82,15 @@ spec:
       labels:
         app.kubernetes.io/name: alertmanager
     spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: alertmanager
+                topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
@@ -62,16 +99,25 @@ spec:
       containers:
         - name: alertmanager
           image: prom/alertmanager:v0.35.1
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
           args:
             - --config.file=/etc/alertmanager/alertmanager.yml
             - --storage.path=/alertmanager
             - --web.listen-address=:9093
             - --web.external-url=http://alertmanager.homelab.home.arpa
-            # Una sola réplica: sin gossip HA.
-            - --cluster.listen-address=
+            - --cluster.listen-address=0.0.0.0:9094
+            - --cluster.advertise-address=$(POD_IP):9094
+            - --cluster.peer=alertmanager-0.alertmanager-headless.observability.svc.cluster.local:9094
+            - --cluster.peer=alertmanager-1.alertmanager-headless.observability.svc.cluster.local:9094
           ports:
             - name: http
               containerPort: 9093
+            - name: cluster
+              containerPort: 9094
           readinessProbe:
             httpGet:
               path: /-/ready
