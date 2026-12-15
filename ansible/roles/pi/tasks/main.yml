@@ -17,6 +17,17 @@
     backrefs: true
   tags: [pi]
 
+# --- Diálogo de primer arranque: si queda esperando en tty8 bloquea la
+# transacción de systemd y los timers de apt-daily/unattended-upgrades ---
+
+- name: Deshabilitar diálogo de configuración de usuario del primer arranque
+  ansible.builtin.systemd:
+    name: userconfig.service
+    state: stopped
+    enabled: false
+    masked: true
+  tags: [pi, userconfig]
+
 # --- Swap/zram: kubelet no arranca con swap activo ---
 
 - name: Crear drop-in de rpi-swap
