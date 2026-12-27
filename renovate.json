@@ -48,7 +48,7 @@
       "managerFilePatterns": [
         "/^ansible/inventory/production/group_vars/all\\.yml$/"
       ],
-      "matchStrings": ["k3s_version:\\s*[\"']?(?<currentValue>v[^\\s\"']+)"],
+      "matchStrings": ["k3s_version:\\s*[\"']?v(?<currentValue>[^\\s\"']+)"],
       "depNameTemplate": "k3s-io/k3s",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.*)$"
@@ -60,7 +60,7 @@
         "/^kubernetes/apps/argocd/kustomization\\.yaml$/"
       ],
       "matchStrings": [
-        "raw\\.githubusercontent\\.com/argoproj/argo-cd/(?<currentValue>v[^/]+)/"
+        "raw\\.githubusercontent\\.com/argoproj/argo-cd/v(?<currentValue>[^/]+)/"
       ],
       "depNameTemplate": "argoproj/argo-cd",
       "datasourceTemplate": "github-releases",
