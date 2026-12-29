@@ -36,7 +36,8 @@
       "description": "Imágenes de apps: automerge de patch, minor, digest y pin (con 3 días mínimos de antigüedad)",
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["patch", "minor", "digest", "pin"],
-      "automerge": true
+      "automerge": true,
+      "internalChecksAsSuccess": true
     },
     {
       "description": "Plano de control y Sealed Secrets: siempre merge manual",

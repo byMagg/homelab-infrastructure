@@ -277,6 +277,9 @@ Auto-merge (dentro de la ejecución semanal del lunes):
   (`minimumReleaseAge`); como solo hay timestamps fiables en Docker Hub,
   `minimumReleaseAgeBehaviour: timestamp-optional` deja pasar las de GHCR/Quay
   con un aviso. `platformAutomerge` sigue en `false`: mergea Renovate vía API.
+  `internalChecksAsSuccess: true` hace que el único check (el
+  `renovate/stability-days`) cuente como verde; sin él Renovate lo excluye por
+  ser suyo y se queda esperando checks que con `GITHUB_TOKEN` nunca llegan.
 - **No**: `major` (etiquetados `major`), `k3s_version`, Argo CD
   (`argoproj/argo-cd`) y Sealed Secrets (`/sealed-secrets/`). Esos siguen
   siendo revisión y merge manuales.
