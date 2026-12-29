@@ -8,14 +8,16 @@ Hay cuatro relojes distintos en el homelab. Tres son automáticos:
 | EEPROM / firmware | Al aplicar `--tags pi` | Ansible | Sí |
 | k3s (binario y charts empaquetados) | Manual | instalador de k3s | Sí, uno a uno |
 | Manifiestos de Kubernetes | ~3 min tras `git push` | Argo CD | Rollout automático |
-| Imágenes de las apps | PR semanal | Renovate (merge manual) | Rollout automático |
+| Imágenes de las apps | Semanal | Renovate (automerge patch/minor/digest/pin) | Rollout automático |
 | Tag del portfolio | ~2 min tras el build | Image Updater | Rollout automático |
 | Argo CD | PR semanal | Renovate (merge manual) | Sí, sus pods |
+| Sealed Secrets | PR semanal | Renovate (merge manual) | Sí, sus pods |
 | Backup del datastore | Diario a las 03:15 | `k3s-backup.timer` | No |
 
-Lo que **no** existe: auto-merge de Renovate, auto-upgrade de k3s,
-auto-reboot, salto de versión mayor de Debian ni actualización automática de
-Argo CD (Renovate abre el PR del tag; el sync lo hace Argo).
+Lo que **no** existe: auto-merge de cambios mayores, de k3s, de Argo CD ni de
+Sealed Secrets; auto-upgrade de k3s, auto-reboot, salto de versión mayor de
+Debian ni actualización automática de Argo CD (Renovate abre el PR del tag; el
+sync lo hace Argo).
 
 ## 1. Nodos: `unattended-upgrades`
 
@@ -244,7 +246,8 @@ Después devuelve `k3s_version` en `group_vars` a la versión que quedó instala
 - Un `kubectl edit` a mano se revierte en el siguiente ciclo. El estado deseado
   es Git, no el cluster.
 - Las imágenes están **pineadas en Git**. Renovate abre un PR con el tag nuevo
-  (`kubernetes/apps/<app>/*.yaml`); al fusionarlo, Argo despliega.
+  (`kubernetes/apps/<app>/*.yaml`); si es patch/minor/digest se auto-mergea,
+  si es mayor lo fusionas tú. Al entrar en `main`, Argo despliega.
 - Excepción: el **portfolio**. `argocd-image-updater` mira GHCR cada ~2 min y
   parchea `spec.source.kustomize.images` de la Application. Ese tag vive en el
   cluster y el app-of-apps lo ignora (`ignoreDifferences`). No lo edites a mano.
@@ -256,7 +259,7 @@ Después devuelve `k3s_version` en `group_vars` a la versión que quedó instala
 - `sealed-secrets` y `kubeseal` deben ir **a la par**: si subes el controller,
   sube también la versión de `kubeseal` que uses en el portátil.
 
-## 4. Imágenes: Renovate (PR semanal)
+## 4. Imágenes: Renovate (semanal, con automerge selectivo)
 
 Desde 2026-11-24 el repo tiene:
 
@@ -265,7 +268,20 @@ Desde 2026-11-24 el repo tiene:
   Madrid) y `workflow_dispatch` para lanzarlo a mano.
 
 Renovate **no despliega nada**: abre PRs contra `main`. Al fusionarlos, Argo CD
-hace el rollout en ~3 min. No hay auto-merge.
+hace el rollout en ~3 min.
+
+Auto-merge (dentro de la ejecución semanal del lunes):
+
+- **Sí**: imágenes de apps (`matchDatasources: docker`) con actualización
+  `patch`, `minor`, `digest` o `pin`. Requieren 3 días de antigüedad
+  (`minimumReleaseAge`); como solo hay timestamps fiables en Docker Hub,
+  `minimumReleaseAgeBehaviour: timestamp-optional` deja pasar las de GHCR/Quay
+  con un aviso. `platformAutomerge` sigue en `false`: mergea Renovate vía API.
+- **No**: `major` (etiquetados `major`), `k3s_version`, Argo CD
+  (`argoproj/argo-cd`) y Sealed Secrets (`/sealed-secrets/`). Esos siguen
+  siendo revisión y merge manuales.
+- **GitHub Actions** sigue deshabilitado: con `GITHUB_TOKEN` no se pueden
+  modificar workflows.
 
 ### Qué cubre
 
@@ -305,11 +321,10 @@ La cadencia la marca el cron del workflow, no un `schedule` de Renovate: así
 en lugar del workflow, añade `"schedule": ["before 8am on monday"]` al
 `renovate.json` para que no abra PRs a diario.
 
-Los límites de PRs están holgados a propósito porque el cron es semanal y el
-merge es manual: `prHourlyLimit: 0` (sin tope por hora) y
-`prConcurrentLimit: 10`. Con los valores por defecto (2/hora y 3 abiertos),
-cualquier tanda de actualizaciones aparece en el *Dependency Dashboard* como
-*rate-limited* y los PRs no llegan a abrirse.
+Los límites de PRs están holgados a propósito porque el cron es semanal:
+`prHourlyLimit: 0` (sin tope por hora) y `prConcurrentLimit: 20`, para que una
+tanda de actualizaciones no se quede en el *Dependency Dashboard* como
+*rate-limited* mientras los auto-merges liberan hueco.
 
 Con `GITHUB_TOKEN`, los PRs que abre Renovate **no disparan otros workflows**
 (es una restricción de GitHub para evitar recursión): el lint de Ansible no
@@ -327,9 +342,9 @@ correría en el PR de `k3s_version`. Con PAT o con la GitHub App sí.
    pero las revisiones `+k3sN` del mismo minor pueden no ofrecerse porque el
    *build metadata* de semver no altera la precedencia. En ese caso, edita
    `k3s_version` a mano.
-4. **Blast radius**: cada PR es una dependencia. Si algún día quieres
-   auto-merge, que sea solo para `patch` y después de varios ciclos sin
-   sorpresas; recuerda que fusionar = desplegar.
+4. **Blast radius**: cada PR es una dependencia y fusionar = desplegar. El
+   automerge cubre patch/minor/digest/pin tras 3 días de antigüedad; si algo
+   rompe, se revierte el commit y Argo vuelve atrás en el siguiente ciclo.
 
 ### ¿Y el portfolio?
 
