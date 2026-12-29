@@ -5,6 +5,15 @@ on:
     # Lunes 04:00 UTC (05:00 en invierno, 06:00 en verano en Madrid).
     - cron: "0 4 * * 1"
   workflow_dispatch:
+    inputs:
+      log_level:
+        description: "Nivel de log de Renovate"
+        required: false
+        default: info
+        type: choice
+        options:
+          - info
+          - debug
 
 permissions:
   contents: write
@@ -38,4 +47,4 @@ jobs:
           token: ${{ secrets.RENOVATE_TOKEN || secrets.GITHUB_TOKEN }}
         env:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          LOG_LEVEL: info
+          LOG_LEVEL: ${{ github.event.inputs.log_level || 'info' }}
