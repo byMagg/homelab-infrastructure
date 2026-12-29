@@ -1,12 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ],
+  "extends": ["config:recommended"],
   "timezone": "Europe/Madrid",
-  "labels": [
-    "dependencies"
-  ],
+  "labels": ["dependencies"],
   "automerge": false,
   "platformAutomerge": false,
   "minimumReleaseAge": "3 days",
@@ -20,58 +16,40 @@
   ],
   "packageRules": [
     {
-      "matchManagers": [
-        "github-actions"
-      ],
+      "matchManagers": ["github-actions"],
       "enabled": false
     },
     {
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "addLabels": [
-        "major"
-      ]
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major"]
     },
     {
-      "matchDatasources": [
-        "docker"
-      ],
-      "addLabels": [
-        "arm64"
-      ]
+      "matchDatasources": ["docker"],
+      "addLabels": ["arm64"]
     },
     {
-      "matchPackageNames": [
-        "k3s-io/k3s"
-      ],
-      "addLabels": [
-        "k3s"
-      ],
+      "matchPackageNames": ["k3s-io/k3s"],
+      "addLabels": ["k3s"],
       "automerge": false
     },
     {
       "description": "Imágenes de apps: automerge de patch, minor, digest y pin (con 3 días mínimos de antigüedad)",
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchUpdateTypes": [
-        "patch",
-        "minor",
-        "digest",
-        "pin"
-      ],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["patch", "minor", "digest", "pin"],
       "automerge": true,
       "internalChecksAsSuccess": true,
       "rebaseWhen": "conflicted"
     },
     {
       "description": "Plano de control y Sealed Secrets: siempre merge manual",
-      "matchPackageNames": [
-        "argoproj/argo-cd",
-        "/sealed-secrets/"
-      ],
+      "matchPackageNames": ["argoproj/argo-cd", "/sealed-secrets/"],
       "automerge": false
+    }
+  ],
+  "logLevelRemap": [
+    {
+      "matchMessage": "/did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding/",
+      "newLogLevel": "info"
     }
   ],
   "customManagers": [
@@ -92,9 +70,7 @@
       "managerFilePatterns": [
         "/^ansible/inventory/production/group_vars/all\\.yml$/"
       ],
-      "matchStrings": [
-        "k3s_version:\\s*[\"']?v(?<currentValue>[^\\s\"']+)"
-      ],
+      "matchStrings": ["k3s_version:\\s*[\"']?v(?<currentValue>[^\\s\"']+)"],
       "depNameTemplate": "k3s-io/k3s",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.*)$"
@@ -111,12 +87,6 @@
       "depNameTemplate": "argoproj/argo-cd",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.*)$"
-    }
-  ],
-  "logLevelRemap": [
-    {
-      "matchMessage": "/did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding/",
-      "newLogLevel": "info"
     }
   ]
 }
