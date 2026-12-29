@@ -280,6 +280,9 @@ Auto-merge (dentro de la ejecución semanal del lunes):
   `internalChecksAsSuccess: true` hace que el único check (el
   `renovate/stability-days`) cuente como verde; sin él Renovate lo excluye por
   ser suyo y se queda esperando checks que con `GITHUB_TOKEN` nunca llegan.
+  `rebaseWhen: conflicted` evita que cada merge deje las demás ramas atrasadas,
+  las rebase y reinicie su check (con el valor por defecto solo se auto-fusiona
+  una PR por ejecución).
 - **No**: `major` (etiquetados `major`), `k3s_version`, Argo CD
   (`argoproj/argo-cd`) y Sealed Secrets (`/sealed-secrets/`). Esos siguen
   siendo revisión y merge manuales.

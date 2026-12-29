@@ -37,7 +37,8 @@
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["patch", "minor", "digest", "pin"],
       "automerge": true,
-      "internalChecksAsSuccess": true
+      "internalChecksAsSuccess": true,
+      "rebaseWhen": "conflicted"
     },
     {
       "description": "Plano de control y Sealed Secrets: siempre merge manual",
