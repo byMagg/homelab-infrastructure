@@ -330,6 +330,12 @@ Con `GITHUB_TOKEN`, los PRs que abre Renovate **no disparan otros workflows**
 (es una restricción de GitHub para evitar recursión): el lint de Ansible no
 correría en el PR de `k3s_version`. Con PAT o con la GitHub App sí.
 
+El workflow necesita `statuses: write`: con `minimumReleaseAge`, Renovate
+escribe el status `renovate/stability-days` en sus ramas. Sin ese permiso la
+API devuelve 403 y Renovate aborta con el mensaje engañoso
+`Repository has changed during renovation` (el error real solo se ve con
+`LOG_LEVEL=debug`).
+
 ### Avisos al revisar los PRs
 
 1. **Arquitectura**: el cluster es `arm64`. Renovate no valida que el tag tenga
