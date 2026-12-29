@@ -5,7 +5,9 @@
   "labels": ["dependencies"],
   "automerge": false,
   "platformAutomerge": false,
-  "prConcurrentLimit": 10,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prConcurrentLimit": 20,
   "prHourlyLimit": 0,
   "ignorePaths": [
     "kubernetes/apps/portfolio/**",
@@ -27,7 +29,19 @@
     },
     {
       "matchPackageNames": ["k3s-io/k3s"],
-      "addLabels": ["k3s"]
+      "addLabels": ["k3s"],
+      "automerge": false
+    },
+    {
+      "description": "Imágenes de apps: automerge de patch, minor, digest y pin (con 3 días mínimos de antigüedad)",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["patch", "minor", "digest", "pin"],
+      "automerge": true
+    },
+    {
+      "description": "Plano de control y Sealed Secrets: siempre merge manual",
+      "matchPackageNames": ["argoproj/argo-cd", "/sealed-secrets/"],
+      "automerge": false
     }
   ],
   "customManagers": [
