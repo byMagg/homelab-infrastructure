@@ -10,6 +10,10 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  # Renovate escribe el status renovate/stability-days en sus ramas cuando
+  # minimumReleaseAge está activo; sin statuses: write la API da 403 y
+  # Renovate lo disfraza de "Repository has changed during renovation".
+  statuses: write
 
 concurrency:
   group: renovate
